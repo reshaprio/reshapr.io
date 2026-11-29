@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1672 941" width="1672" height="941" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrFlow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{{flow}}"/></marker>
+    <marker id="arrCross" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{{cross}}"/></marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="{{shadow}}" flood-opacity="{{shadowOpacity}}"/></filter>
+  </defs>
+  <rect width="1672" height="941" fill="{{bg}}"/>
+
+  <rect x="40" y="40" width="1170" height="770" rx="16" fill="{{boundaryFill}}" stroke="{{boundary}}" stroke-width="1.5" stroke-dasharray="8,6"/>
+  <text x="70" y="86" font-size="24" font-weight="700" fill="{{text}}">Docker Sandbox</text>
+  <text x="270" y="86" font-size="16" letter-spacing="1.5" fill="{{muted}}">MICROVM · SBX</text>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="170" width="380" height="150" rx="12" fill="{{card}}" stroke="{{cardActiveBorder}}"/>
+  </g>
+  <text x="98" y="218" font-size="26" font-weight="700" fill="{{text}}">Coding agent</text>
+  <rect x="290" y="192" width="136" height="36" rx="18" fill="{{badgeBg}}"/>
+  <text x="358" y="216" font-size="16" text-anchor="middle" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{badgeText}}">sandboxed</text>
+  <text x="98" y="260" font-size="18" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{muted}}">claude · codex · copilot</text>
+  <text x="98" y="292" font-size="18" fill="{{muted}}">Calls MCP tools on localhost</text>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="390" width="380" height="150" rx="12" fill="{{card}}" stroke="{{cardBorder}}"/>
+  </g>
+  <text x="98" y="438" font-size="26" font-weight="700" fill="{{text}}">Inside kit</text>
+  <rect x="290" y="412" width="136" height="36" rx="18" fill="{{badgeBg}}"/>
+  <text x="358" y="436" font-size="16" text-anchor="middle" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{badgeText}}">kit</text>
+  <text x="98" y="480" font-size="18" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{muted}}">reshapr-inside-sbx</text>
+  <text x="98" y="512" font-size="18" fill="{{muted}}">Starts reShapr, imports the API</text>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="610" width="380" height="150" rx="12" fill="{{card}}" stroke="{{cardBorder}}"/>
+  </g>
+  <text x="98" y="658" font-size="26" font-weight="700" fill="{{text}}">Network policy</text>
+  <rect x="316" y="632" width="110" height="36" rx="18" fill="{{badgeBg}}"/>
+  <text x="371" y="656" font-size="16" text-anchor="middle" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{badgeText}}">allow-list</text>
+  <text x="98" y="700" font-size="18" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{muted}}">egress allow-list</text>
+  <text x="98" y="732" font-size="18" fill="{{muted}}">Only what reShapr needs</text>
+
+  <rect x="620" y="100" width="560" height="680" rx="16" fill="{{boundaryFill}}" stroke="{{boundary}}" stroke-width="1.5" stroke-dasharray="8,6"/>
+  <image x="648" y="108" width="44" height="44" href="data:image/png;base64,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"/>
+  <text x="706" y="142" font-size="24" font-weight="700" fill="{{text}}">reShapr</text>
+  <text x="816" y="142" font-size="16" letter-spacing="1.5" fill="{{muted}}">SANDBOX DOCKER DAEMON</text>
+
+  <g filter="url(#shadow)">
+    <rect x="650" y="170" width="500" height="150" rx="12" fill="{{card}}" stroke="{{cardActiveBorder}}"/>
+  </g>
+  <text x="678" y="218" font-size="26" font-weight="700" fill="{{text}}">MCP endpoint</text>
+  <rect x="958" y="192" width="162" height="36" rx="18" fill="{{badgeBg}}"/>
+  <text x="1039" y="216" font-size="16" text-anchor="middle" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{badgeText}}">localhost:7777</text>
+  <text x="678" y="260" font-size="18" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{muted}}">/mcp/&lt;org&gt;/&lt;name&gt;</text>
+  <text x="678" y="292" font-size="18" fill="{{muted}}">Serves the API as MCP tools, no key</text>
+
+  <g filter="url(#shadow)">
+    <rect x="650" y="390" width="500" height="150" rx="12" fill="{{card}}" stroke="{{cardBorder}}"/>
+  </g>
+  <text x="678" y="438" font-size="26" font-weight="700" fill="{{text}}">Imported API</text>
+  <rect x="978" y="412" width="142" height="36" rx="18" fill="{{badgeBg}}"/>
+  <text x="1049" y="436" font-size="16" text-anchor="middle" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{badgeText}}">openapi</text>
+  <text x="678" y="480" font-size="18" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{muted}}">kit arg: openapi</text>
+  <text x="678" y="512" font-size="18" fill="{{muted}}">OpenAPI document imported at boot</text>
+
+  <g filter="url(#shadow)">
+    <rect x="650" y="610" width="500" height="150" rx="12" fill="{{card}}" stroke="{{cardBorder}}"/>
+  </g>
+  <text x="678" y="658" font-size="26" font-weight="700" fill="{{text}}">reShapr stack</text>
+  <rect x="978" y="632" width="142" height="36" rx="18" fill="{{badgeBg}}"/>
+  <text x="1049" y="656" font-size="16" text-anchor="middle" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{badgeText}}">compose</text>
+  <text x="678" y="700" font-size="18" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{muted}}">kit arg: release</text>
+  <text x="678" y="732" font-size="18" fill="{{muted}}">Gateway, control plane and Postgres</text>
+
+  <g filter="url(#shadow)">
+    <rect x="1330" y="170" width="300" height="150" rx="12" fill="{{card}}" stroke="{{cardBorder}}"/>
+  </g>
+  <text x="1354" y="221" font-size="26" font-weight="700" fill="{{text}}">Backend API</text>
+  <text x="1354" y="255" font-size="18" fill="{{muted}}">example: Open-Meteo</text>
+
+  <g filter="url(#shadow)">
+    <rect x="1330" y="390" width="300" height="370" rx="12" fill="{{card}}" stroke="{{cardBorder}}"/>
+  </g>
+  <text x="1354" y="445" font-size="26" font-weight="700" fill="{{text}}">On the host</text>
+  <text x="1354" y="508" font-size="20" fill="{{muted}}">No reShapr to start</text>
+  <text x="1354" y="560" font-size="20" fill="{{muted}}">No API key to store</text>
+  <text x="1354" y="612" font-size="20" fill="{{muted}}">No gateway to register</text>
+  <text x="1354" y="664" font-size="20" fill="{{muted}}">One sbx create</text>
+
+  <path d="M450,245 L646,245" stroke="{{flow}}" stroke-width="2.5" fill="none" marker-end="url(#arrFlow)"/>
+  <text x="548" y="223" font-size="18" text-anchor="middle" fill="{{muted}}">MCP</text>
+  <text x="548" y="276" font-size="16" text-anchor="middle" fill="{{muted}}">localhost, no key</text>
+  <path d="M1150,245 L1320,245" stroke="{{flow}}" stroke-width="2.5" fill="none" marker-end="url(#arrFlow)"/>
+  <text x="1265" y="223" font-size="18" text-anchor="middle" fill="{{muted}}">HTTP</text>
+  <text x="1265" y="276" font-size="16" text-anchor="middle" fill="{{muted}}">allow-list</text>
+
+  <text x="836" y="860" font-size="24" text-anchor="middle" fill="{{muted}}">Inside mode: reShapr runs in the sandbox, the agent calls localhost, nothing runs on the host</text>
+</svg>

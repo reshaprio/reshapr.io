@@ -18,7 +18,7 @@ import ThemedImage from '@theme/ThemedImage';
 <figure style={{textAlign: 'center', margin: '1.5rem 0'}}>
 
 <ThemedImage
-  alt="Outside mode: a coding agent runs inside a Docker Sandbox with a deny-all network policy. It calls one MCP endpoint served by reShapr through the sbx gateway, which adds the API key. reShapr checks the key, records the call, can filter the output and calls the backend API. The key and the backend credentials stay on the host"
+  alt="Banner: Sandboxed agent, governed APIs. A coding agent in a Docker Sandbox calls reShapr over MCP, and reShapr reaches REST, GraphQL and gRPC APIs"
   sources={{
     light: '/img/blog/sbx-kits-hero-light.png',
     dark: '/img/blog/sbx-kits-hero-dark.png',
@@ -71,6 +71,18 @@ Use **inside** for a ready-made, isolated environment with one `sbx create`. Use
 
 reShapr runs on the host (see the [deployment models](/docs/explanations/deployment-models-trust-boundaries)). You store its API key as an **sbx secret** and register the server with the **sbx MCP gateway**, which is host-side. The agent calls the gateway, and **the gateway adds the key**.
 
+<figure style={{textAlign: 'center', margin: '1.75rem 0'}}>
+
+<ThemedImage
+  alt="Outside mode: a coding agent runs inside a Docker Sandbox with a deny-all network policy. It calls one MCP endpoint served by reShapr through the sbx gateway, which adds the API key. reShapr checks the key, records the call, can filter the output and calls the backend API. The key and the backend credentials stay on the host"
+  sources={{
+    light: '/img/blog/sbx-outside-architecture-light.png',
+    dark: '/img/blog/sbx-outside-architecture-dark.png',
+  }}
+/>
+
+</figure>
+
 Example, simplified. The full steps are in the [**repository README**](https://github.com/yada/reshapr-sbx-poc):
 
 ```bash
@@ -90,6 +102,18 @@ The kit itself is tiny: an `agent-context` note that tells the agent which tools
 ### Inside: one command, nothing on the host
 
 The inside kit **starts reShapr in the sandbox's own Docker daemon**, imports an [OpenAPI document](/docs/how-to-guides/import-api-artifacts) and registers the server with the agent. The network policy **allows only what reShapr needs**.
+
+<figure style={{textAlign: 'center', margin: '1.75rem 0'}}>
+
+<ThemedImage
+  alt="Inside mode: the inside kit starts reShapr in the sandbox's own Docker daemon and imports an OpenAPI document. The coding agent calls the MCP endpoint on localhost:7777 with no key. reShapr reaches the backend API through the network allow-list. Nothing runs on the host"
+  sources={{
+    light: '/img/blog/sbx-inside-architecture-light.png',
+    dark: '/img/blog/sbx-inside-architecture-dark.png',
+  }}
+/>
+
+</figure>
 
 ```bash
 sbx create "$BASE" --name reshapr-in --kit docker.io/yadayac/reshapr-inside-sbx:0.3.1   # BASE = claude, codex or copilot
