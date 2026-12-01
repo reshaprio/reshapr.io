@@ -51,7 +51,7 @@ Put together, the agent talks to **one allowed endpoint**. The backend credentia
 
 ## What you need
 
-- **Docker Sandboxes** (`sbx`) installed. We tested on **sbx 0.54.1** on macOS.
+- **Docker Sandboxes** (`sbx`) installed. We tested on **sbx 0.55.0** on macOS.
 - **Your agent's own credential**, stored first as an sbx secret, for example `sbx secret set anthropic`, then `export BASE=claude`. For Codex use `openai` and `codex`. For Copilot store your `gh` token as `github` and `copilot`, then `export BASE=copilot`.
 - For **outside** mode only: **Docker** and `make` on the host, to run the reShapr stack from the repository.
 
@@ -139,7 +139,7 @@ The agent never sees the backend URL, and in outside mode it never sees the key.
 
 ## What we verified
 
-- **Both modes work with 3 agents.** `make verify` passes for Claude, Codex and Copilot in outside and inside mode, **6 of 6**, on sbx 0.54.1 with reShapr 1.2.1 and the built-in `claude`, `codex` and `copilot` bases. It needs no agent login: it uses `sbx exec` and `curl`.
+- **Both modes work with 3 agents.** `make verify` passes for Claude, Codex and Copilot in outside and inside mode, **6 of 6**, on sbx 0.55.0 with reShapr 1.2.1 and the built-in `claude`, `codex` and `copilot` bases. It needs no agent login: it uses `sbx exec` and `curl`.
 - **The key is not in the sandbox.** Outside mode checks that the key is absent from the sandbox. A wrong or missing key returns 401, and a direct call from the sandbox to the backend is blocked (403) while the same API works through reShapr.
 - **Real prompts.** "give the forecast in SFO" made each agent find the reShapr tool, call it and answer from its data, against the public [**Open-Meteo**](https://open-meteo.com) API (used as an example).
 - **Your own API.** The inside kit takes `openapi`, `backend` and `exposition` arguments. We also tested it with the Petstore API.
@@ -162,7 +162,7 @@ The agent never sees the backend URL, and in outside mode it never sees the key.
 - **Inside mode is slow to boot and not persistent.** Each boot re-imports the API, since Postgres data is not kept across a stop and start. It takes about a minute and about 1 GB of memory.
 - **Extra network hosts.** Inside mode needs the reShapr registry and its CDN allowed, plus `nodejs.org` when the base has no Node, and the hosts of your own API.
 - **Development credentials.** The local reShapr stack uses dev-only credentials (`admin/password`, fixed keys). Never reuse them.
-- **It is a proof of concept.** The end-to-end suite cannot run on v3 source kits yet, see [**docker/sbx-kits-contrib#446**](https://github.com/docker/sbx-kits-contrib/issues/446).
+- **It is a proof of concept.** The kits are not part of a supported release, so expect changes as sbx and the kit spec evolve.
 - **Tested on macOS.** Other hosts are not verified.
 
 ## What changed
