@@ -31,3 +31,13 @@ guillaume:
   page: true
   socials:
     github: GuillaumeExia
+
+mathieu:
+  name: Mathieu Benoit
+  title: SE @ Docker | CNCF Score Maintainer | CNCF Ambassador | GDE Cloud
+  url: https://www.linkedin.com/in/mathieubenoitqc/
+  image_url: /img/authors/mathieu-benoit.jpg
+  page: true
+  socials:
+    linkedin: https://www.linkedin.com/in/mathieubenoitqc/
+    github: mathieu-benoit

@@ -1,0 +1,187 @@
+---
+title: "Give a Sandboxed Coding Agent Governed API Access with reShapr and Docker Sandboxes"
+date: 2026-12-23
+authors:
+  - yacine
+  - mathieu
+description: "Docker Sandboxes (sbx) isolates your coding agent, reShapr governs the APIs it can call. Two sbx kits, one outside and one inside the sandbox, give Claude, Codex or Copilot MCP tools without handing them a key."
+image: /img/blog/sbx-kits-hero-light.png
+imageDark: /img/blog/sbx-kits-hero-dark.png
+tags: [MCP, Security, AI Agents, Docker, Open-Source]
+---
+
+import ThemedImage from '@theme/ThemedImage';
+
+{/* markdownlint-disable MD001 MD026 MD030 MD045 */}
+
+
+<figure style={{textAlign: 'center', margin: '1.5rem 0'}}>
+
+<ThemedImage
+  alt="Banner: Sandboxed agent, governed APIs. A coding agent in a Docker Sandbox calls reShapr over MCP, and reShapr reaches REST, GraphQL and gRPC APIs"
+  sources={{
+    light: '/img/blog/sbx-kits-hero-light.png',
+    dark: '/img/blog/sbx-kits-hero-dark.png',
+  }}
+/>
+
+</figure>
+
+A coding agent is most useful when it can call your APIs. It is also most dangerous then. Give it a token and **the token sits in its environment**. Give it open network access and **it can reach anything your laptop can**.
+
+[**Docker Sandboxes**](https://docs.docker.com/ai/sandboxes/) (`sbx`) answers the first half of the problem: it runs the agent in a **microVM** with a **deny-by-default network**, and keeps credentials on the host. [**reShapr**](https://reshapr.io) answers the second half: it turns your REST, GraphQL or gRPC APIs into **MCP tools**, with **[API-key authentication](/docs/explanations/security-model), an [audit log](/docs/how-to-guides/audit-mcp-endpoint) and [output filters](/docs/references/spec-outtools-filtering)**. We combined them in a proof of concept: **[yada/reshapr-sbx-poc](https://github.com/yada/reshapr-sbx-poc)**. It turns on the API key and the audit log; the filters are available but not configured.
+
+> **TL;DR** Two `sbx` kits let Claude, Codex or Copilot call an API through a **reShapr MCP server**. With the **outside** kit, reShapr runs on your host and the **API key never enters the sandbox**. With the **inside** kit, reShapr runs in the sandbox itself and nothing runs on the host. Both kits are **signed**, and `make verify` passes for Claude, Codex and Copilot in both modes.
+
+{/* truncate */}
+
+## Why the two fit together
+
+The two tools answer different questions:
+
+| | sbx | reShapr |
+|---|---|---|
+| Question | What can the agent reach and see? | What can the agent do with an API, and how much comes back? |
+| Boundary | microVM, egress allow-list, host-side credential injection | operation include and exclude, [output filters](/docs/explanations/context-control), API-key or OAuth 2.0, audit |
+| Weak spot | each API needs its own MCP server and allow-list entry | needs a client environment you trust, and a way to hold the client credential |
+
+The reShapr column lists what the product offers. The PoC uses the API key and the audit log only.
+
+Put together, the agent talks to **one allowed endpoint**. The backend credentials and hostnames stay on the reShapr side, and sbx injects the single reShapr key, so **the sandbox never holds it**.
+
+## What you need
+
+- **Docker Sandboxes** (`sbx`) installed. We tested on **sbx 0.55.0** on macOS.
+- **Your agent's own credential**, stored first as an sbx secret, for example `sbx secret set anthropic`, then `export BASE=claude`. For Codex use `openai` and `codex`. For Copilot store your `gh` token as `github` and `copilot`, then `export BASE=copilot`.
+- For **outside** mode only: **Docker** and `make` on the host, to run the reShapr stack from the repository.
+
+## Two kits, two places to run reShapr
+
+| | Outside | Inside |
+|---|---|---|
+| Kit | `reshapr-outside-sbx` | `reshapr-inside-sbx` |
+| reShapr runs | on your host, reached through the sbx MCP gateway | in the sandbox, in its own Docker daemon |
+| API key | stays on the host | none, the server is local to the sandbox |
+| Host steps | start reShapr, store a secret, register the gateway | none |
+| Startup | instant | about 1 minute per boot, about 1 GB of memory |
+
+Use **inside** for a ready-made, isolated environment with one `sbx create`. Use **outside** to **share one reShapr server, and its audit log, across several sandboxes** while the key stays on the host.
+
+### Outside: the key never enters the sandbox
+
+reShapr runs on the host (see the [deployment models](/docs/explanations/deployment-models-trust-boundaries)). You store its API key as an **sbx secret** and register the server with the **sbx MCP gateway**, which is host-side. The agent calls the gateway, and **the gateway adds the key**.
+
+<figure style={{textAlign: 'center', margin: '1.75rem 0'}}>
+
+<ThemedImage
+  alt="Outside mode: a coding agent runs inside a Docker Sandbox with a deny-all network policy. It calls one MCP endpoint served by reShapr through the sbx gateway, which adds the API key. reShapr checks the key, records the call, can filter the output and calls the backend API. The key and the backend credentials stay on the host"
+  sources={{
+    light: '/img/blog/sbx-outside-architecture-light.png',
+    dark: '/img/blog/sbx-outside-architecture-dark.png',
+  }}
+/>
+
+</figure>
+
+Example, simplified. The full steps are in the [**repository README**](https://github.com/yada/reshapr-sbx-poc):
+
+```bash
+make up                                                  # reShapr on the host, API imported
+sbx secret set mcp:reshapr:api-key < .state/api-key      # store the key before registering
+sbx mcp add reshapr --url http://localhost:7777/mcp/<org>/<name> \
+  --header 'x-reshapr-key: ${api-key}' --skip-ssrf-check
+sbx create "$BASE" --name reshapr-out --static-mcp reshapr \
+  --kit docker.io/yadayac/reshapr-outside-sbx:0.3.0   # BASE = claude, codex or copilot
+sbx run reshapr-out
+```
+
+`--skip-ssrf-check` turns off the gateway's SSRF check, which the PoC needs for a `localhost` URL. Here the target is your own reShapr stack on the host. Do not use the flag for a URL you do not control.
+
+The kit itself is tiny: an `agent-context` note that tells the agent which tools exist and to prefer them over web search. The agent sees one `mcp-gateway` with an unprefixed tool such as `get_v1_forecast`, not a server called `reshapr`.
+
+### Inside: one command, nothing on the host
+
+The inside kit **starts reShapr in the sandbox's own Docker daemon**, imports an [OpenAPI document](/docs/how-to-guides/import-api-artifacts) and registers the server with the agent. The network policy **allows only what reShapr needs**.
+
+<figure style={{textAlign: 'center', margin: '1.75rem 0'}}>
+
+<ThemedImage
+  alt="Inside mode: the inside kit starts reShapr in the sandbox's own Docker daemon and imports an OpenAPI document. The coding agent calls the MCP endpoint on localhost:7777 with no key. reShapr reaches the backend API through the network allow-list. Nothing runs on the host"
+  sources={{
+    light: '/img/blog/sbx-inside-architecture-light.png',
+    dark: '/img/blog/sbx-inside-architecture-dark.png',
+  }}
+/>
+
+</figure>
+
+```bash
+sbx create "$BASE" --name reshapr-in --kit docker.io/yadayac/reshapr-inside-sbx:0.3.1   # BASE = claude, codex or copilot
+sbx run reshapr-in
+```
+
+The agent reaches reShapr on `localhost:7777`, with no key, since the server is local to the sandbox. The kit also uses `long-running`, so the sandbox keeps reShapr alive when no agent session is attached.
+
+## In action
+
+Once reShapr has imported the API, you ask the agent in plain language. Example, simplified, from the Open-Meteo demo:
+
+```text
+> give the forecast in SFO
+
+  Tool call: get_v1_forecast  (latitude, longitude of San Francisco)
+  The first call may hit reShapr's 3 s backend timeout; the agent retries.
+
+  San Francisco: <temperature and conditions returned by the API>
+```
+
+The agent never sees the backend URL, and in outside mode it never sees the key. With Codex, add "using the reshapr tool" to the prompt, otherwise it prefers its built-in web search.
+
+## What we verified
+
+- **Both modes work with 3 agents.** `make verify` passes for Claude, Codex and Copilot in outside and inside mode, **6 of 6**, on sbx 0.55.0 with reShapr 1.2.1 and the built-in `claude`, `codex` and `copilot` bases. It needs no agent login: it uses `sbx exec` and `curl`.
+- **The key is not in the sandbox.** Outside mode checks that the key is absent from the sandbox. A wrong or missing key returns 401, and a direct call from the sandbox to the backend is blocked (403) while the same API works through reShapr.
+- **Real prompts.** "give the forecast in SFO" made each agent find the reShapr tool, call it and answer from its data, against the public [**Open-Meteo**](https://open-meteo.com) API (used as an example).
+- **Your own API.** The inside kit takes `openapi`, `backend` and `exposition` arguments. We also tested it with the Petstore API.
+- **Kit conformance.** The sbx kit TCK (`kit-tck` 3.0.0-m.14) passes **19 of 19** on both published kits.
+- **Proxy overhead.** This is not our measurement. reShapr's own REST benchmark ([**reshaprio/reshapr#349**](https://github.com/reshaprio/reshapr/issues/349), MacBook M4 Pro, k6) shows **under 3 ms of proxy overhead at p95** under nominal load (150 requests per second), and **about 15% lower peak throughput with audit on**. It does not cover the sbx gateway or the microVM.
+- **Signed.** Both kits are published as multi-arch OCI images with provenance, signed keyless with Sigstore. `sbx kit verify` checks them.
+
+## What we learned
+
+- **One endpoint is enough.** The agent gets a single allowed address. Adding an API means importing it into reShapr, not opening another network path.
+- **Name the tools in the agent context.** Through the sbx gateway the tool appears unprefixed. A short note in the kit stops the agent from guessing, and from falling back to web search.
+- **Codex needs a hint.** Codex prefers its built-in web search unless the prompt says to use the reShapr tool. Claude and Copilot use it unprompted.
+- **Secret first.** Store the key before `sbx mcp add`. Otherwise the add fails with a misleading OAuth discovery error.
+- **Kits are built, not just parsed.** A v3 kit is an OCI image built with a `docker-container` builder. Docker Desktop's default builder pushes a plain image that sbx rejects.
+- **Let reShapr start fully.** In inside mode, an agent session opened before the API import finishes has no reShapr tools. Wait for the `Endpoints` line in the start log.
+
+## Limits to know before you start
+
+- **One [exposition](/docs/explanations/configuration-and-exposition) per kit**, and **API-key authentication only** in outside mode. No OAuth 2.0 yet.
+- **Inside mode is slow to boot and not persistent.** Each boot re-imports the API, since Postgres data is not kept across a stop and start. It takes about a minute and about 1 GB of memory.
+- **Extra network hosts.** Inside mode needs the reShapr registry and its CDN allowed, plus `nodejs.org` when the base has no Node, and the hosts of your own API.
+- **Development credentials.** The local reShapr stack uses dev-only credentials (`admin/password`, fixed keys). Never reuse them.
+- **It is a proof of concept.** The kits are not part of a supported release, so expect changes as sbx and the kit spec evolve.
+- **Tested on macOS.** Other hosts are not verified.
+
+## What changed
+
+| | Without the kits | With the kits |
+|---|---|---|
+| Network path for the agent | one allow-list entry per API host | **one endpoint**, the reShapr MCP server |
+| Backend credentials | in the sandbox, or in a per-API MCP server | **stay on the reShapr side** |
+| Client key (outside mode) | in the agent's environment | an **sbx secret on the host**, added by the gateway |
+| Adding an API | a new MCP server and a new allow-list entry | **import the OpenAPI document** into reShapr |
+| Setup (inside mode) | build your own sandbox image | `sbx create --kit` then `sbx run`, about 1 minute to boot |
+
+Every row comes from the checks above. **Not measured:** tokens saved, latency through the sbx gateway and the microVM, or behaviour under load in the sandbox. This is a proof of concept, not a benchmark.
+
+## If you are about to build the same
+
+- Start with the **inside** kit to try it in one command, then move to **outside** when several sandboxes should share one server.
+- Keep the **agent-context note short** and **name the tools**.
+- **Store secrets before** you register the gateway.
+- **Keep dev credentials** out of anything you share.
+
+Try it from the [**reshapr-sbx-poc**](https://github.com/yada/reshapr-sbx-poc) repository and tell us what you hit. To run reShapr locally without a sandbox, see the [**Docker Compose guide**](/docs/how-to-guides/docker-compose) and the [CLI reference](/docs/references/cli-commands). For the context side, read [From Context Overload to Context Control](/blog/from-context-overload-to-context-control).
