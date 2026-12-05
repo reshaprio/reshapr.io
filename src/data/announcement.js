@@ -2,8 +2,8 @@
 // Change `id` for each new message so visitors who dismissed the previous one see it again.
 export const announcement = {
   enable: true,
-  id: 'cloudnativeai-paris-2026',
-  text: 'Meet the reShapr maintainers at our booth at Cloud Native AI Summit Paris, Dec 1-3 🎉',
-  cta: 'Come join us!',
-  link: 'https://www.cloudnative.ai/events/paris',
+  id: 'open-source-experience-paris-2026',
+  text: 'Come meet the reShapr maintainers at Open Source Experience Paris, Dec 9-10 🎉',
+  cta: 'Get your free visitor badge',
+  link: 'https://www.opensource-experience.com/fr/inscription',
 };
