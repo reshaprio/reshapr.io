@@ -5,11 +5,11 @@ verification:
   version: 1.0.0
   date: 2026-09-22
 release_review:
-  runtime: 1.2.0
+  runtime: 1.2.1
   controllers: 0.0.5
-  charts: 0.0.17
-  date: 2026-11-19
-  scope: release-tagged source review and proxy image availability; no live hybrid replay
+  charts: 0.0.18
+  date: 2026-12-08
+  scope: dedicated token and group, plaintext and TLS registration, Tool call and rollback with retained group membership
 ---
 
 # Deploy a Hybrid reShapr Proxy
@@ -22,8 +22,8 @@ The proxy initiates the control-plane connection and registers a logical Gateway
 
 You need:
 
-- a reShapr `1.2.0` control plane reachable from the proxy over gRPC;
-- the reShapr `1.2.0` CLI, authenticated with `reshapr login`;
+- a reShapr `1.2.1` control plane reachable from the proxy over gRPC;
+- the reShapr `1.2.1` CLI, authenticated with `reshapr login`;
 - Docker or Podman on the proxy host;
 - `curl` and `jq` for verification;
 - a Service and Configuration Plan for a non-destructive backend operation;
@@ -33,7 +33,7 @@ The examples use Docker. Set `CONTAINER_ENGINE=podman` to use the same commands 
 
 ```bash
 export CONTAINER_ENGINE=docker
-export RESHAPR_IMAGE=registry.reshapr.io/reshapr/reshapr-proxy:1.2.0
+export RESHAPR_IMAGE=registry.reshapr.io/reshapr/reshapr-proxy:1.2.1
 ```
 
 ## 1. Select a Gateway Group
@@ -87,17 +87,17 @@ export RESHAPR_CTRL_PORT='443'
 export RESHAPR_GATEWAY_FQDNS='localhost:7777'
 ```
 
-The following command expects TLS on the control-plane connection. For a trusted development network that deliberately uses plaintext gRPC, set `RESHAPR_CTRL_TLS_PLAINTEXT=true` and use its plaintext port instead.
+The following command defaults to TLS on the control-plane connection. For a trusted development network that deliberately uses plaintext gRPC, export `RESHAPR_CTRL_TLS_PLAINTEXT=true` and use its plaintext port instead. The MCP listener below is published only on loopback; configure a separate ingress for remote clients.
 
 ```bash
 ${CONTAINER_ENGINE} run --detach \
   --name reshapr-hybrid-gateway \
   --restart unless-stopped \
-  --publish 7777:7777 \
+  --publish 127.0.0.1:7777:7777 \
   --env RESHAPR_CTRL_HOST="${RESHAPR_CTRL_HOST}" \
   --env RESHAPR_CTRL_PORT="${RESHAPR_CTRL_PORT}" \
-  --env RESHAPR_CTRL_TLS_PLAINTEXT=false \
-  --env RESHAPR_CTRL_TOKEN="${RESHAPR_CTRL_TOKEN}" \
+  --env RESHAPR_CTRL_TLS_PLAINTEXT="${RESHAPR_CTRL_TLS_PLAINTEXT:-false}" \
+  --env RESHAPR_CTRL_TOKEN \
   --env RESHAPR_GATEWAY_ID=hybrid-gateway-01 \
   --env RESHAPR_GATEWAY_FQDNS="${RESHAPR_GATEWAY_FQDNS}" \
   --env 'RESHAPR_GATEWAY_LABELS=environment=production;location=customer-network' \
@@ -225,22 +225,25 @@ reshapr api-token list
 reshapr api-token delete '<api-token-id>' --force
 ```
 
-If you created the Gateway Group only for this procedure and no other Exposition uses it, remove it:
+If you created the Gateway Group only for this procedure, no Exposition uses it, and no registered Gateway still references it, remove it:
 
 ```bash
 reshapr gateway-group delete "${GATEWAY_GROUP_ID}"
 ```
 
+On `1.2.1`, stopping the container does not necessarily remove the Gateway's persisted group membership. Group deletion can return HTTP 500 even after the Exposition and token are gone. Leave the unused group in place and review its Gateway registrations with the platform administrator rather than deleting database rows. Removing the group is not necessary to revoke the token.
+
 Deleting the token prevents later registration with that credential. A proxy that is already running can retain its last synchronized configuration during a control-plane connectivity loss, so stop the container as well when access must end immediately.
 
 ## Result
 
-You now have a reShapr `1.2.0` proxy running in another trust domain, registered as a logical Gateway with a dedicated credential, selected through Gateway Group labels, and verified through its MCP endpoint.
+You now have a reShapr `1.2.1` proxy running in another trust domain, registered as a logical Gateway with a dedicated credential, selected through Gateway Group labels, and verified through its MCP endpoint.
 
 ## Limits
 
 - The topology does not by itself prove data residency or compliance. Validate DNS, routing, proxies, identity providers, observability exporters, and backend dependencies.
 - Proxy-to-control-plane TLS depends on `RESHAPR_CTRL_TLS_PLAINTEXT=false` and a correctly configured control-plane TLS endpoint. MCP client ingress and backend TLS are separate boundaries.
+- A private control-plane CA must be trusted **in addition to** the CAs needed by your HTTPS backends. Also check backend DNS from the proxy's own network: registering over gRPC does not make Kubernetes Service names resolvable outside the cluster.
 - Remote MCP clients need a TLS ingress, load balancer, or reverse proxy. Configure it first, then advertise its host and optional port through `RESHAPR_GATEWAY_FQDNS` instead of `localhost:7777`.
 - Live configuration propagation is not a zero-downtime upgrade or rollback guarantee.
 - A production deployment also needs durable secret injection, ingress TLS, resource limits, health supervision, logging, and an image update policy.

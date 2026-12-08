@@ -8,8 +8,8 @@ release_review:
   runtime: 1.2.1
   controllers: 0.0.5
   charts: 0.0.18
-  date: 2026-11-23
-  scope: live Tempo spans, Loki audit records, metrics endpoint, and ServiceMonitor configuration; operator scrape and backend spans not replayed
+  date: 2026-12-08
+  scope: verified trace through instrumented backend, separate OTLP sinks, Prometheus Operator scrape after port correction and rollback
 ---
 
 # Observe the reShapr Proxy
@@ -22,7 +22,7 @@ This procedure configures the proxy telemetry pipeline. Enabling audit for a par
 
 You need:
 
-- a reShapr proxy `1.2.0` deployed with the proxy chart `0.0.18`;
+- a reShapr proxy `1.2.1` deployed with the proxy chart `0.0.18`;
 - an OpenTelemetry Collector endpoint reachable from the proxy namespace;
 - a telemetry backend where you can search exported logs and traces;
 - an existing MCP endpoint and an instrumented backend for end-to-end trace verification;
@@ -60,7 +60,7 @@ serviceMonitor:
   scrapeTimeout: 10s
 ```
 
-The proxy chart disables the OpenTelemetry SDK by default to avoid connection errors when no collector is available. The override enables the SDK; the proxy application enables traces, metrics, and logs in its production profile.
+The proxy chart disables the OpenTelemetry SDK by default to avoid connection errors when no collector is available. The override enables the SDK; the proxy application enables traces, metrics, and logs in its production profile. Helm replaces the entire `extraEnv` list: include any other entries your release still needs.
 
 Apply the values to the existing release:
 
@@ -84,7 +84,9 @@ kubectl get deployment/reshapr-proxy \
   --namespace "${PROXY_NAMESPACE}" \
   --output json \
   | jq '.spec.template.spec.containers[0].env
-      | map(select(.name | startswith("QUARKUS_OTEL_")))
+      | map(select(.name == "QUARKUS_OTEL_SDK_DISABLED"
+          or .name == "QUARKUS_OTEL_EXPORTER_OTLP_ENDPOINT"
+          or .name == "QUARKUS_OTEL_EXPORTER_OTLP_PROTOCOL"))
       | map({name, value})'
 ```
 
@@ -173,16 +175,27 @@ This routing configuration receives audit records only for Configuration Plans w
 
 ## Verify proxy metrics
 
-Confirm that the chart created a ServiceMonitor selecting the proxy service. When the Prometheus Operator CRDs are not installed, keep `serviceMonitor.enabled=false`; the Helm release cannot create that resource, but `/q/metrics` remains available for direct verification.
+Confirm that the ServiceMonitor selects the proxy Service **and names one of its Service ports**. Chart `0.0.18` renders the monitor with `port: http` but names the Service port `http2`. Prometheus drops those targets even though a direct request to `/q/metrics` succeeds. When the Prometheus Operator CRDs are not installed, keep `serviceMonitor.enabled=false` and verify `/q/metrics` directly.
 
 ```bash
 kubectl get servicemonitor reshapr-proxy \
   --namespace "${PROXY_NAMESPACE}" \
   --output json \
   | jq '{selector: .spec.selector, endpoints: .spec.endpoints}'
+
+kubectl get service reshapr-proxy \
+  --namespace "${PROXY_NAMESPACE}" \
+  --output json | jq '.spec.ports[] | {name, port, targetPort}'
 ```
 
-The endpoint must use the `http` port, `/q/metrics` path, `30s` interval, and `10s` timeout. Confirm in Prometheus that the corresponding target is up.
+For chart `0.0.18`, change the monitor's endpoint port to `http2`. For an imperative Helm installation, apply the following after the upgrade:
+
+```bash
+kubectl patch servicemonitor reshapr-proxy --namespace "${PROXY_NAMESPACE}" \
+  --type=json --patch='[{"op":"replace","path":"/spec/endpoints/0/port","value":"http2"}]'
+```
+
+For GitOps, apply the equivalent patch to the rendered manifests so reconciliation preserves it. Keep `/q/metrics`, the `30s` interval, and the `10s` timeout. After Prometheus reloads the configuration, check its Targets page: the matching proxy target must be `UP`, not merely present in Kubernetes.
 
 To inspect the metrics without exposing the management endpoint through ingress, start a local port-forward in another terminal:
 
@@ -210,7 +223,7 @@ The proxy exports traces, metrics, and logs to your Collector, continues distrib
 
 ## Limits
 
-- Release `1.2.0` supports OpenTelemetry behavior for the proxy. It does not establish equivalent coverage for the control plane, Web UI, operator, or admission controller.
+- Release `1.2.1` supports OpenTelemetry behavior for the proxy. It does not establish equivalent coverage for the control plane, Web UI, operator, or admission controller.
 - End-to-end traces require callers and backends to propagate compatible trace context and export their own spans.
 - Telemetry export depends on the OpenTelemetry SDK, Collector connectivity, configured pipelines, sampling, and backend retention.
 - Audit records appear only for Configuration Plans where audit is enabled.
@@ -221,4 +234,4 @@ The proxy exports traces, metrics, and logs to your Collector, continues distrib
 
 Use **[Audit MCP Endpoint Calls](../audit-mcp-endpoint.md)** to enable audit on a Configuration Plan. Use **[Troubleshoot an Exposition or Proxy](./troubleshoot.md)** to choose the relevant signal for a failed request.
 
-The release-tagged [proxy telemetry configuration](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/resources/application.properties) and [proxy chart values](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/proxy/values.yaml) remain the canonical configuration references.
+The release-tagged [proxy telemetry configuration](https://github.com/reshaprio/reshapr/blob/1.2.1/proxy/src/main/resources/application.properties) and [proxy chart values](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/proxy/values.yaml) remain the canonical configuration references.

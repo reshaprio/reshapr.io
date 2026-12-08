@@ -8,8 +8,8 @@ release_review:
   runtime: 1.2.1
   controllers: 0.0.5
   charts: 0.0.18
-  date: 2026-11-23
-  scope: live CRD installation, controller reconciliation, and forecast Tool call; GitOps engine sync and pruning not replayed
+  date: 2026-12-08
+  scope: operator-only configuration, direct apply, Flux Git sync, observed generation, discovery by ID and forecast Tool call
 ---
 
 # Your First GitOps-managed MCP Endpoint
@@ -20,8 +20,8 @@ Install the reShapr controllers, commit a small set of Kubernetes resources, and
 
 - Kubernetes 1.25 or later and Helm 3.8 or later
 - `kubectl`, Helm, Git, `curl`, and `jq`
-- A running reShapr `1.2.0` **[control plane](../how-to-guides/deploy-kubernetes-production.md#3-configure-the-control-plane)** and **[proxy](../how-to-guides/deploy-kubernetes-production.md#6-configure-the-proxy)** reachable from the cluster
-- The reShapr `1.2.0` CLI authenticated with administrative access to that control plane
+- A running reShapr `1.2.1` **[control plane](../how-to-guides/deploy-kubernetes-production.md#3-configure-the-control-plane)** and **[proxy](../how-to-guides/deploy-kubernetes-production.md#6-configure-the-proxy)** reachable from the cluster
+- The reShapr `1.2.1` CLI authenticated with administrative access to that control plane
 - A proxy registered in the control plane's `Default Gateway Group`
 - A Git repository whose manifests are applied to the cluster, either manually or by your GitOps controller
 

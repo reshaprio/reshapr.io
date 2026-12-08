@@ -1,11 +1,11 @@
 ---
 description: Choose among the four reShapr Helm charts and continue with their canonical installation and values documentation.
 release_review:
-  runtime: 1.2.0
+  runtime: 1.2.1
   controllers: 0.0.5
   charts: 0.0.18
-  date: 2026-11-20
-  scope: published OCI chart rendering and CRD comparison; no live cluster replay
+  date: 2026-12-08
+  scope: four published OCI chart installations, running image pins, CRDs, local TLS and ServiceMonitor port mismatch
 ---
 
 # Helm Charts Overview
@@ -16,7 +16,7 @@ reShapr components are packaged as four independently versioned Helm charts. Thi
 
 The current charts declare Kubernetes 1.25 or later and require Helm 3.8 or later for OCI support. Installing the controllers also requires cluster-level permissions for CRDs and RBAC.
 
-`cert-manager` is required when the Web UI uses TLS and when the admission controller uses its default certificate provider. The controllers chart also documents OpenShift and existing-certificate alternatives.
+Web UI ingress TLS can use an existing `kubernetes.io/tls` Secret; it does not require cert-manager. The admission controller's default certificate provider does require cert-manager. The controllers chart also supports OpenShift service certificates and a caller-provided serving certificate.
 
 ## Choose a chart
 
@@ -69,6 +69,7 @@ Chart `0.0.18` exposes `extraEnv` (proxy), `ctrl.extraEnv` (control plane), `ope
 - Chart versions are not necessarily identical across all four components; verify each selected release.
 - The controllers chart version does not identify the running controller image or the complete set of CRDs.
 - Helm does not remove CRDs when the controllers chart is uninstalled. Deleting CRDs manually also deletes their custom resources across namespaces.
+- In proxy chart `0.0.18`, the ServiceMonitor selects `http`, but the Service port is named `http2`. [Correct the monitor port](../how-to-guides/operations/observe-and-audit.md#verify-proxy-metrics) before relying on scrape results.
 - This overview does not duplicate the complete values schema or installation commands. Review the selected chart's owner documentation before deployment.
 
 ## Next step

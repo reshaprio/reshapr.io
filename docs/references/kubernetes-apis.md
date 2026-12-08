@@ -1,16 +1,16 @@
 ---
 description: Find the ten reShapr Kubernetes APIs and understand the operator and admission controller boundaries.
 release_review:
-  runtime: 1.2.0
+  runtime: 1.2.1
   controllers: 0.0.5
   charts: 0.0.18
-  date: 2026-11-20
-  scope: release-tagged reconcilers, status schemas and published CRD packaging; no live cluster replay
+  date: 2026-12-08
+  scope: ten live reconciled CR kinds, attachment ID collisions, webhook TLS and sidecar mutation
 ---
 
 # Kubernetes APIs and Controllers Overview
 
- The [`reshapr-controllers`](https://github.com/reshaprio/reshapr-controllers) repository provides a Kubernetes operator, ten namespaced custom resources, and an admission webhook for proxy sidecar injection. The [0.0.5 documentation index](https://github.com/reshaprio/reshapr-controllers/tree/0.0.5/documentation) and [generated CRDs](https://github.com/reshaprio/reshapr-controllers/tree/0.0.5/deploy/crd) are the canonical references for this baseline.
+The [`reshapr-controllers`](https://github.com/reshaprio/reshapr-controllers) repository provides a Kubernetes operator, ten namespaced custom resources, and an admission webhook for proxy sidecar injection. The [0.0.5 documentation index](https://github.com/reshaprio/reshapr-controllers/tree/0.0.5/documentation) and [generated CRDs](https://github.com/reshaprio/reshapr-controllers/tree/0.0.5/deploy/crd) are the canonical references for this baseline.
 
 ## Operator model
 
@@ -37,18 +37,19 @@ The five artifact CRs report `status.state` and do not expose `observedGeneratio
 
 Controllers `0.0.5` update the remote Configuration Plan in place on spec changes. They reconcile `spec.toolExposureMode` (`TOOLS`, `CODE`, or `HYBRID`), `spec.backendTimeout` in milliseconds, and `spec.backendSecretRef`, the name of an existing reShapr Secret. `backendSecretRef` is mutually exclusive with the `oauth2` configuration. See the [ConfigurationPlan CR reference](https://github.com/reshaprio/reshapr-controllers/blob/0.0.5/documentation/configurationplan-cr.md).
 
-Configuration Plans expose `spec.headerPolicy.request` and `spec.headerPolicy.response` with `allow`, `deny`, and `rename` rules. The operator forwards both to the control plane, but runtime `1.2.0` enforces only request rules.
+Configuration Plans expose `spec.headerPolicy.request` and `spec.headerPolicy.response` with `allow`, `deny`, and `rename` rules. The operator forwards both to the control plane, but runtime `1.2.1` enforces only request rules.
 
 ## Admission controller
 
 The mutating admission webhook injects a reShapr proxy sidecar into Pods annotated with `io.reshapr/inject: "true"`. For workloads owned by a Deployment, its controller can also create the headless clustering Service and the MCP Service used to reach injected proxies.
 
+Pin the injected runtime separately from the controller images. Set `io.reshapr/proxy-image: "registry.reshapr.io/reshapr/reshapr-proxy:1.2.1"` next to the injection annotation on the Pod template. Without it, controllers `0.0.5` inject a `nightly` proxy image.
+
 The webhook is fail-open by default through `failurePolicy: Ignore`. Its serving endpoint requires TLS; the controllers chart supports cert-manager, OpenShift service certificates, or an existing certificate. See the canonical [admission controller](https://github.com/reshaprio/reshapr-controllers/blob/main/documentation/admission-controller.md) and [installation guide](https://github.com/reshaprio/reshapr-controllers/blob/main/documentation/installation-admission.md).
 
 ## Limits
 
-- `CustomTools`, `Resources`, and `Prompts` deletion can leave their remote artifacts in the target Service.
-- Controllers `0.0.4` upload `CustomTools`, `Resources`, and `Prompts` artifacts as `artifact.json`; reconciling multiple artifact CRs for one Service can replace the previously attached artifact. Use one artifact CR per Service or manage additional artifacts through another supported interface.
+- With controllers `0.0.5` and runtime `1.2.1`, use **at most one artifact CR per Service**. The operator sends the requested name and a multipart file named `artifact.json`; this runtime uses the filename. Different CRs can return `READY` with the same `status.artifactId`, replace another CR's attachment, or fail with a name conflict. Before deleting such CRs, inspect the remote attachments; cleanup acts on the stored artifact ID.
 - Reading Kubernetes Secrets for `SecretSource` requires the operator's separate Secret-reader RBAC.
 - The admission controller creates supporting Services only for injected Pods owned by a Deployment.
 - Controller-specific metrics and traces are not currently documented as a supported observability surface; rely on component logs unless the owner documentation states otherwise.

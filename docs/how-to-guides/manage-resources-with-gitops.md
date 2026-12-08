@@ -5,10 +5,10 @@ verification:
   version: 0.0.3
   date: 2026-09-22
 release_review:
-  runtime: 1.2.0
+  runtime: 1.2.1
   controllers: 0.0.5
-  date: 2026-11-20
-  scope: release-tagged CRD and reconciler review; no live GitOps replay
+  date: 2026-12-08
+  scope: Flux Git sync and prune, plan updates, SecretSource cleanup, artifact collisions and retention
 ---
 
 # Manage reShapr Resources with GitOps
@@ -18,7 +18,7 @@ Use this guide to manage reShapr custom resources as desired state without coupl
 ## Prerequisites
 
 - A Kubernetes cluster with reShapr controllers `0.0.5` installed
-- A registered operator identity with access to the target reShapr `1.2.0` organization
+- A registered operator identity with access to the target reShapr `1.2.1` organization
 - `kubectl` access to the application and `reshapr-system` namespaces
 - A Git repository reconciled to the cluster
 - A completed **[first GitOps-managed MCP endpoint](../tutorials/first-gitops-mcp-endpoint.md)** or equivalent Service, ConfigurationPlan, and Exposition
@@ -38,8 +38,7 @@ environments/
     └── endpoints/
         └── open-meteo/
             ├── 10-service.yaml
-            ├── 20-custom-tools.yaml
-            ├── 21-resources.yaml
+            ├── 20-resources.yaml
             ├── 30-configuration-plan.yaml
             └── 40-exposition.yaml
 ```
@@ -101,10 +100,10 @@ kubectl get services.reshapr.io,gatewaygroups.reshapr.io,configurationplans.resh
 
 Treat a resource as reconciled only when its phase is `READY` and the two generations match. `ERROR` indicates a rejected or unresolved desired state; use `status.message` and the operator logs to diagnose it. `IN_PROGRESS`, `UNKNOWN`, and `PREEXISTING` are not equivalent to `READY`.
 
-`CustomTools`, `Resources`, `Prompts`, `Skills`, and `ToolsOutputFilters` use `status.state` and do not expose `observedGeneration` in controllers `0.0.5`. For example, check the following three artifact kinds:
+`CustomTools`, `Resources`, `Prompts`, `Skills`, and `ToolsOutputFilters` use `status.state` and do not expose `observedGeneration` in controllers `0.0.5`. Query those kinds separately:
 
 ```bash
-kubectl get customtools.reshapr.io,resources.reshapr.io,prompts.reshapr.io \
+kubectl get customtools.reshapr.io,resources.reshapr.io,prompts.reshapr.io,skills.reshapr.io,toolsoutputfilters.reshapr.io \
   --namespace production \
   --output json | jq -r '
     .items[] |
@@ -112,7 +111,7 @@ kubectl get customtools.reshapr.io,resources.reshapr.io,prompts.reshapr.io \
     @tsv'
 ```
 
-Use distinct custom resource names for artifacts attached to the same Service. Controllers `0.0.5` pass the custom resource name as the artifact name. After upgrading, verify existing attachments before pruning any artifact originally attached by an earlier release.
+On runtime `1.2.1` with controllers `0.0.5`, manage **at most one artifact CR per Service**. The operator sends the CR name but uploads the file as `artifact.json`; the control plane uses that filename. Distinct CR names do not prevent replacements or name conflicts. Compare each `status.artifactId` with the Service's actual attachments, especially before pruning: multiple `READY` CRs can refer to the same artifact. Attach additional artifacts with distinct filenames through the CLI instead.
 
 ## Update a ConfigurationPlan through Git
 
@@ -164,7 +163,7 @@ Delete dependants before their dependencies:
 
 1. Expositions
 2. ConfigurationPlans
-3. CustomTools and Resources
+3. CustomTools, Resources, Prompts, Skills, and ToolsOutputFilters
 4. Services
 5. GatewayGroups that are no longer shared
 6. SecretSources that are no longer referenced
