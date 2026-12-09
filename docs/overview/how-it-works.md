@@ -1,3 +1,10 @@
+---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
+---
+
 # How It Works
 
 reShapr is a zero-code AI translation layer. Instead of building an MCP server from scratch, you can use reShapr to instantly translate your existing APIs (REST, gRPC, GraphQL) into AI-native endpoints.
@@ -9,6 +16,7 @@ As of today, reShapr supports ingesting:
 - [OpenAPI 3.x specifications](https://spec.openapis.org/oas/latest.html)
 - [GraphQL schemas](https://spec.graphql.org/)
 - [gRPC](https://grpc.io/docs/what-is-grpc/introduction/) / [Protocol Buffer definitions](https://protobuf.dev/programming-guides/proto3/)
+- [AsyncAPI 3.x](../explanations/mcp-events.md) in reShapr 1.3.0: Kafka channels carrying JSON can expose events to read or Tools that publish messages.
 
 ## From API artifact to MCP endpoint
 

@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import matter from 'gray-matter';
+import releases from '../scripts/docs-release.js';
 
 const repositoryRoot = fileURLToPath(new URL('../', import.meta.url));
 const supportPage = fs.readFileSync(
@@ -12,7 +13,7 @@ const supportPage = fs.readFileSync(
   'utf8',
 );
 const ownerRoot = path.resolve(repositoryRoot, '../reshapr');
-const ownerTag = `refs/tags/${matter(supportPage).data.release_review.runtime}`;
+const ownerRef = releases.runtime;
 
 const supportedVersions = [
   '2024-11-05',
@@ -35,6 +36,12 @@ const dispatchedMethods = [
   'resources/directory/read',
   'skills/list',
   'skills/get',
+  'events/list',
+  'events/poll',
+  'events/stream',
+  'events/subscribe',
+  'events/unsubscribe',
+  'subscriptions/listen',
 ];
 
 const removedModernMethods = [
@@ -66,15 +73,17 @@ function readOwnerSource(relativePath) {
     return fs.readFileSync(path.resolve(configuredRoot, relativePath), 'utf8');
   }
   if (!fs.existsSync(ownerRoot) ||
-      spawnSync('git', ['-C', ownerRoot, 'rev-parse', '--verify', `${ownerTag}^{commit}`]).status !== 0) {
+      spawnSync('git', ['-C', ownerRoot, 'rev-parse', '--verify', `${ownerRef}^{commit}`]).status !== 0) {
     return null;
   }
-  return execFileSync('git', ['-C', ownerRoot, 'show', `${ownerTag}:${relativePath}`], {encoding: 'utf8'});
+  return execFileSync('git', ['-C', ownerRoot, 'show', `${ownerRef}:${relativePath}`], {encoding: 'utf8'});
 }
 
 test('keeps partial replay scope out of public verification metadata and banners', () => {
   for (const relativePath of fs.readdirSync(path.join(repositoryRoot, 'docs'), {recursive: true}).filter(name => /\.mdx?$/.test(name))) {
     const {data} = matter(fs.readFileSync(path.join(repositoryRoot, 'docs', relativePath), 'utf8'));
+    assert.ok(!Object.hasOwn(data, 'release_review'), `Second release marker in ${relativePath}`);
+    if (data.verification) assert.equal(data.verification.version, ownerRef, `Stale verification in ${relativePath}`);
     assert.ok(!data.verification || !Object.hasOwn(data.verification, 'scope'), `Public verification scope in ${relativePath}`);
   }
   const banner = fs.readFileSync(path.join(repositoryRoot, 'src/theme/DocItem/Verification/index.js'), 'utf8');
@@ -84,9 +93,7 @@ test('keeps partial replay scope out of public verification metadata and banners
 
 test('keeps the Kubernetes production example on the replayed chart configuration', () => {
   const guide = fs.readFileSync(path.join(repositoryRoot, 'docs/how-to-guides/deploy-kubernetes-production.md'), 'utf8');
-  const {data} = matter(guide);
-  assert.equal(data.release_review.charts, '0.0.18');
-  assert.deepEqual([...guide.matchAll(/--version (0\.0\.\d+)/g)].map(match => match[1]), Array(4).fill(data.release_review.charts));
+  assert.deepEqual([...guide.matchAll(/--version (0\.0\.\d+)/g)].map(match => match[1]), Array(4).fill(releases.charts));
   const values = [...guide.matchAll(/```yaml\n([\s\S]*?)\n```/g)].map(match => matter(`---\n${match[1]}\n---\n`).data);
   const ui = values.find(value => value.publicUrl);
   assert.equal(ui.ingress.annotations['nginx.ingress.kubernetes.io/proxy-buffer-size'], '16k');
@@ -114,7 +121,7 @@ test('keeps scripted sample contract versions separate from the runtime release'
   assert.ok(!selected.includes('GET /todos/{todoId}'));
   const composePaths = [...guide.matchAll(/docker-compose-([\d.]+)\.yml/g)];
   assert.equal(composePaths.length, 2);
-  assert.ok(composePaths.every(match => match[1] === matter(guide).data.release_review.runtime));
+  assert.ok(composePaths.every(match => match[1] === ownerRef));
 });
 
 test('retains corrections established by the 1.1.0 administration replay', () => {
@@ -166,7 +173,7 @@ test('explains Code Mode flows and security boundaries with release-scoped evide
   assert.match(section(explanation, 'Audit and Trace Visibility'), /logs submitted source at \*\*INFO\*\*/);
   const ownerLinks = [...explanation.matchAll(/https:\/\/github\.com\/reshaprio\/reshapr\/blob\/([^/]+)\//g)];
   assert.ok(ownerLinks.length >= 4);
-  assert.ok(ownerLinks.every(match => match[1] === '1.2.0'));
+  assert.ok(ownerLinks.every(match => match[1] === ownerRef));
   for (const page of ['docs/how-to-guides/use-code-mode.md', 'docs/references/features.md']) {
     assert.ok(fs.readFileSync(path.join(repositoryRoot, page), 'utf8').includes('../explanations/code-mode.md'), `Missing explanation link in ${page}`);
   }
@@ -197,7 +204,7 @@ test('keeps MCP Apps hosting and client requirements visible', () => {
   }
   assert.match(guide, /Apps-capable host/);
   assert.match(guide, /does not .*provide application hosting/);
-  assert.match(guide, /blob\/1\.2\.0\/dev\/github-api-resources\.yaml/);
+  assert.ok(guide.includes(`/blob/${ownerRef}/dev/github-api-resources.yaml`));
 });
 
 test('keeps DEBUG deployment instructions and sensitive-data warnings together', () => {
@@ -239,7 +246,7 @@ test('separates modern removed methods from unimplemented protocol vocabulary', 
   }
 });
 
-test('documents both response dialects and release-tagged evidence', () => {
+test('documents both response dialects at the reviewed revision', () => {
   const dialectSection = section(supportPage, 'Result dialects');
   assert.match(dialectSection, /`resultType` discriminator/);
   assert.match(dialectSection, /`ttlMs` cache hint/);
@@ -247,17 +254,17 @@ test('documents both response dialects and release-tagged evidence', () => {
 
   const ownerLinks = [...supportPage.matchAll(/https:\/\/github\.com\/reshaprio\/reshapr\/blob\/([^/]+)\//g)];
   assert.ok(ownerLinks.length >= 5);
-  assert.ok(ownerLinks.every((match) => match[1] === matter(supportPage).data.release_review.runtime));
+  assert.ok(ownerLinks.every((match) => match[1] === ownerRef));
 });
 
-test('matches McpSchema and McpController at the documented owner release', (context) => {
+test('matches unary dispatch and stream routing at the documented owner revision', (context) => {
   const schema = readOwnerSource('proxy/src/main/java/io/reshapr/proxy/mcp/McpSchema.java');
   const controller = readOwnerSource('proxy/src/main/java/io/reshapr/proxy/mcp/McpController.java');
   const legacyDialect = readOwnerSource('proxy/src/main/java/io/reshapr/proxy/mcp/LegacyProtocolDialect.java');
   const modernDialect = readOwnerSource('proxy/src/main/java/io/reshapr/proxy/mcp/ModernProtocolDialect.java');
 
   if (!schema || !controller || !legacyDialect || !modernDialect) {
-    context.skip('Fetch the owner release tag or set RESHAPR_SOURCE_DIR to a release snapshot');
+    context.skip('Fetch the reviewed owner revision or set RESHAPR_SOURCE_DIR to that snapshot');
     return;
   }
 
@@ -269,14 +276,17 @@ test('matches McpSchema and McpController at the documented owner release', (con
   sourceVersions.push(statelessVersion);
   assert.deepEqual(sourceVersions, supportedVersions);
 
+  const eventsSchema = readOwnerSource('proxy/src/main/java/io/reshapr/proxy/mcp/events/McpEventsSchema.java');
   const methodConstants = new Map(
-    [...schema.matchAll(/public static final String (METHOD_[A-Z_]+)\s*=\s*"([^"]+)";/g)]
+    [...`${schema}\n${eventsSchema}`.matchAll(/public static final String (METHOD_[A-Z_]+)\s*=\s*"([^"]+)";/g)]
       .map((match) => [match[1], match[2]]),
   );
   const dispatcher = controller.match(/switch \(request\.method\(\)\) \{([\s\S]*?)\n\s*\}/)?.[1];
   assert.ok(dispatcher);
-  const sourceMethods = [...dispatcher.matchAll(/case McpSchema\.(METHOD_[A-Z_]+)/g)]
-    .map((match) => methodConstants.get(match[1]));
+  const unary = [...dispatcher.matchAll(/case ([^:\n]+?) ->/g)].flatMap(match =>
+    [...match[1].matchAll(/Mcp(?:Events)?Schema\.(METHOD_[A-Z_]+)/g)]);
+  const streams = [...controller.matchAll(/if \(Mcp(?:Events)?Schema\.(METHOD_[A-Z_]+)\.equals\(request\.method\(\)\)\) \{\s*return handle(?:EventsStream|SubscriptionsListen)\(/g)];
+  const sourceMethods = [...unary, ...streams].map(match => methodConstants.get(match[1]));
   assert.deepEqual(sourceMethods.sort(), [...dispatchedMethods].sort());
 
   const removedSet = controller.match(/REMOVED_MODERN_METHODS\s*=\s*Set\.of\(([\s\S]*?)\);/)?.[1];

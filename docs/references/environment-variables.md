@@ -1,16 +1,14 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Runtime configuration variables for the reShapr control plane and proxy, including Code Mode, script, backend payload, identity, and deployment limits.
-release_review:
-  runtime: 1.1.0
-  controllers: 0.0.4
-  charts: 0.0.15
-  date: 2026-10-19
-  scope: release-tagged source review; not a live command replay
 ---
 
 # Runtime environment variables
 
-This reference inventories deployment-facing **reShapr-specific settings in 1.1.0**, plus the Quarkus and JVM settings most relevant to operating the control plane and proxy. Defaults are from the release's configuration and injection points, not Helm overrides. Unset means no deployment-independent value is supplied. Development credentials are intentionally not reproduced: replace them in production.
+This reference inventories deployment-facing reShapr settings, including 1.3.0's Kafka configuration. Defaults are from the runtime, not Helm overrides. Unset means no deployment-independent value is supplied. Replace development credentials in production.
 
 Quarkus exposes additional framework settings; this is not a copy of its entire configuration catalog. See the [Quarkus configuration reference](https://quarkus.io/guides/config-reference) for precedence, profiles, and framework extensions. Build-time settings cannot generally be changed by adding an environment variable to an already built image.
 
@@ -38,6 +36,25 @@ Use the proxy chart's `extraEnv`, the control-plane chart's `ctrl.extraEnv`, Com
 | `RESHAPR_GATEWAY_BACKEND_HTTP_MAX_PAYLOAD_SIZE` | `10485760` bytes | Maximum buffered HTTP backend response (10 MiB), enforced against declared length and streamed bytes. Not an incoming MCP request limit or a gRPC backend response limit. |
 
 Oversized HTTP backend responses are rejected rather than returned in full. Do not raise this ceiling without accounting for concurrent calls, parsing, output filters, and script intermediates in JVM/container memory. Reducing the final answer does not remove the memory cost of fetching the backend payload.
+
+## Event delivery
+
+These settings control how the Gateway delivers [MCP Events](../explanations/mcp-events.md), independently of the broker protocol. Kafka is the only broker adapter in reShapr 1.3.0. Buffer size and retention govern the Gateway's local Resource reads; they do not change how much history the broker retains or whether it supports replay.
+
+| Variable | Default | Scope |
+|---|---|---|
+| `RESHAPR_GATEWAY_EVENTS_BUFFER_SIZE` | `1000` | Messages per channel buffer, per replica. |
+| `RESHAPR_GATEWAY_EVENTS_BUFFER_TTL` | `300000` | Buffer retention in milliseconds. |
+| `RESHAPR_GATEWAY_EVENTS_CONSUMER_GRACE` | `30000` | Milliseconds to keep a consumer after the last listener disconnects. |
+| `RESHAPR_GATEWAY_EVENTS_REPLICA_ID` | Gateway ID plus random suffix | Consumer identity. If overridden, use a different value on each replica. |
+| `RESHAPR_GATEWAY_EVENTS_WEBHOOK_ENABLED` | `true` | Offer signed HTTP callback delivery. Turn off if the Gateway should not make callbacks. |
+| `RESHAPR_GATEWAY_EVENTS_WEBHOOK_MAX_SUBSCRIPTIONS` | `100` | Webhook subscriptions per Exposition per replica. |
+| `RESHAPR_GATEWAY_EVENTS_WEBHOOK_TTL_DEFAULT` / `_MIN` / `_MAX` | `3600000` / `30000` / `86400000` | Default, minimum and maximum lease in milliseconds; each suffix follows `RESHAPR_GATEWAY_EVENTS_WEBHOOK_TTL`. |
+| `RESHAPR_GATEWAY_EVENTS_WEBHOOK_TIMEOUT` | `5000` | Milliseconds per delivery attempt. |
+| `RESHAPR_GATEWAY_EVENTS_WEBHOOK_MAX_ATTEMPTS` / `RESHAPR_GATEWAY_EVENTS_WEBHOOK_RETRY_BASE` | `4` / `1000` | Attempts per event and initial backoff in milliseconds. |
+| `RESHAPR_GATEWAY_EVENTS_WEBHOOK_SUSPEND_AFTER` | `20` | Consecutive abandoned deliveries before suspension. |
+| `RESHAPR_GATEWAY_EVENTS_WEBHOOK_VERIFIED_URLS` | Empty | Trusted URL prefixes exempt from the callback challenge; leave empty unless recipients are independently verified. |
+| `RESHAPR_GATEWAY_EVENTS_WEBHOOK_ALLOW_INSECURE` | `false` (`true` in the Quarkus dev profile) | Development only. Keep disabled in production: the normal policy requires public HTTPS destinations. |
 
 ## Code Mode and script guardrails
 
@@ -84,7 +101,7 @@ See [Use Code Mode](../how-to-guides/use-code-mode.md) and [Build a Scripted Cus
 | `RESHAPR_AUTHENTICATION_IDP_DEFAULT_ORGANIZATION_GROUP_PREFIX` | Unset | Provider group prefix identifying the organization. |
 | `RESHAPR_AUTHENTICATION_IDP_DEFAULT_ORGANIZATION_VALUE` | Unset | Fixed fallback organization; resolution order is claim, group prefix, then value. |
 
-For startup collection/map syntax and existing-data behavior, use the [initialization implementation](https://github.com/reshaprio/reshapr/blob/1.2.0/control-plane/src/main/java/io/reshapr/ctrl/ReshaprCtrlApp.java). Onboarding quota properties have the historical spelling `resharp.ctrl.onboarding-quotas`, not `reshapr`: configure dotted keys such as `resharp.ctrl.onboarding-quotas."exposition.count"` in a properties file. Defaults are 0 Gateways, 0 Gateway Groups, and 10 Expositions. These are resource counts, not request quotas.
+For startup collection/map syntax and existing-data behavior, use the [initialization implementation](https://github.com/reshaprio/reshapr/blob/1.3.0/control-plane/src/main/java/io/reshapr/ctrl/ReshaprCtrlApp.java). Onboarding quota properties have the historical spelling `resharp.ctrl.onboarding-quotas`, not `reshapr`: configure dotted keys such as `resharp.ctrl.onboarding-quotas."exposition.count"` in a properties file. Defaults are 0 Gateways, 0 Gateway Groups, and 10 Expositions. These are resource counts, not request quotas.
 
 See [Configure control-plane OIDC](../how-to-guides/configure-control-plane-oidc.md) for deployment requirements and remaining login-validation limitations. This page does not broaden its security guarantees.
 
@@ -126,14 +143,14 @@ For application/framework configuration not listed here, start with the two rele
 
 [Logging](./logging.md) lists category and handler settings and their sensitivity. Proxy OTLP variables include `QUARKUS_OTEL_SDK_DISABLED`, `QUARKUS_OTEL_EXPORTER_OTLP_ENDPOINT`, `QUARKUS_OTEL_EXPORTER_OTLP_PROTOCOL`, and `QUARKUS_OTEL_EXPORTER_OTLP_HEADERS`. See [Observe and audit](../how-to-guides/operations/observe-and-audit.md) for the supported export workflow; a runtime environment variable cannot restore a telemetry extension omitted at build time.
 
-Infinispan XML reads **JVM system properties**, including `reshapr.infinispan.stack`. Do not assume `RESHAPR_INFINISPAN_STACK` is equivalent. The proxy chart sets the appropriate `-D` options through its JVM configuration; retain those options when adding your own. See [Helm charts](./helm-charts.md) and the [released Infinispan configuration](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/resources/infinispan.xml). The container launcher also accepts JVM options such as `JAVA_OPTS_APPEND`; heap sizing must leave room for native memory, buffers, and concurrent sandboxes.
+Infinispan XML reads **JVM system properties**, including `reshapr.infinispan.stack`. Do not assume `RESHAPR_INFINISPAN_STACK` is equivalent. The proxy chart sets the appropriate `-D` options through its JVM configuration; retain those options when adding your own. See [Helm charts](./helm-charts.md) and the [released Infinispan configuration](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/resources/infinispan.xml). The container launcher also accepts JVM options such as `JAVA_OPTS_APPEND`; heap sizing must leave room for native memory, buffers, and concurrent sandboxes.
 
 ## Canonical sources
 
-- [Control-plane application properties](https://github.com/reshaprio/reshapr/blob/1.2.0/control-plane/src/main/resources/application.properties)
-- [Proxy application properties](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/resources/application.properties)
-- [Script and Code Mode injection defaults](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/mcp/ToolCallExecutor.java)
-- [Identity provider mapping](https://github.com/reshaprio/reshapr/blob/1.2.0/control-plane/src/main/java/io/reshapr/ctrl/config/AuthenticationIdentityProviderConfig.java)
-- [Encryption mapping](https://github.com/reshaprio/reshapr/blob/1.2.0/control-plane/src/main/java/io/reshapr/ctrl/config/EncryptionConfig.java)
+- [Control-plane application properties](https://github.com/reshaprio/reshapr/blob/1.3.0/control-plane/src/main/resources/application.properties)
+- [Proxy application properties, including Events and dev-profile overrides](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/resources/application.properties)
+- [Script and Code Mode injection defaults](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/ToolCallExecutor.java)
+- [Identity provider mapping](https://github.com/reshaprio/reshapr/blob/1.3.0/control-plane/src/main/java/io/reshapr/ctrl/config/AuthenticationIdentityProviderConfig.java)
+- [Encryption mapping](https://github.com/reshaprio/reshapr/blob/1.3.0/control-plane/src/main/java/io/reshapr/ctrl/config/EncryptionConfig.java)
 
 These owner contracts remain authoritative; this page provides the bounded deployment lookup rather than copying their full contents.

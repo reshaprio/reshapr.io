@@ -1,15 +1,5 @@
 ---
 description: Run reShapr locally on a Mac with apple/container instead of Docker or Podman.
-verification:
-  product: reShapr
-  version: 1.2.0
-  date: 2026-11-19
-release_review:
-  runtime: 1.2.0
-  controllers: 0.0.4
-  charts: 0.0.16
-  date: 2026-11-19
-  scope: release-tagged source review and live replay on apple/container 1.7.1
 ---
 
 # Run reShapr on apple/container
@@ -28,10 +18,10 @@ container system start
 ```
 
 - **[Node.js](https://nodejs.org/)** 20 or later, required by the reShapr CLI;
-- the **reShapr CLI** 1.2.0 or later, the first release with the `apple` engine:
+- the **reShapr CLI** with the `apple` engine:
 
 ```bash
-npm install -g @reshapr/reshapr-cli@1.2.0 --allow-scripts=@scarf/scarf
+npm install -g @reshapr/reshapr-cli@1.3.0 --allow-scripts=@scarf/scarf
 ```
 
 No `sudo` step is needed for this procedure.
@@ -41,7 +31,7 @@ No `sudo` step is needed for this procedure.
 Select the engine explicitly with `--engine apple`:
 
 ```bash
-reshapr run --release 1.2.0 --engine apple
+reshapr run --release 1.3.0 --engine apple
 ```
 
 If `docker` and `podman` are not installed, the CLI detects `container` and selects `apple` on its own. When Docker or Podman is also present, the CLI prefers them, so pass `--engine apple` to choose apple/container.
@@ -51,8 +41,10 @@ apple/container has no Compose. The CLI downloads the release-owned Compose file
 Add the optional Web UI with `--ui`:
 
 ```bash
-reshapr run --release 1.2.0 --engine apple --ui
+reshapr run --release 1.3.0 --engine apple --ui
 ```
+
+The [1.3.0 CLI](https://github.com/reshaprio/reshapr/blob/1.3.0/cli/src/utils/apple-container.ts) also accepts `--compose-file ./local.override.yaml` (repeatable), independently of the selected runtime release. Apple does not implement full Compose semantics: the CLI merges supported fields by service name, overlays environment values by name, and appends distinct ports and dependencies. In particular, adding a new published port does **not** remove a conflicting release port. Bind mounts do not become available through an overlay.
 
 ## Check status
 

@@ -1,11 +1,9 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Understand how reShapr negotiates historical session-based MCP versions and the public stateless 2026-07-28 protocol.
-release_review:
-  runtime: 1.1.0
-  controllers: 0.0.4
-  charts: 0.0.15
-  date: 2026-10-19
-  scope: release-tagged source review; not a live command replay
 ---
 
 # MCP Compatibility: Session and Stateless Modes
@@ -29,7 +27,7 @@ The proxy selects a mode from the request and its headers:
 
 These modes are alternatives. A client must not add a legacy session ID to a stateless request or omit the session ID from a non-handshake legacy request.
 
-The five entries are versions reShapr `1.1.0` explicitly recognizes. This does not imply support for an unknown later MCP version: the modern request envelope is validated against the declared list before dispatch.
+The Gateway explicitly recognizes these five versions. An unknown later date is not automatically supported: the modern envelope is validated against the declared list before dispatch.
 
 ## Historical clients establish a session
 
@@ -51,7 +49,7 @@ Modern requests can also mirror body routing data in HTTP headers:
 
 When a mirror header is present, it must agree with the body. A mismatch is rejected before method dispatch with HTTP `400` and JSON-RPC error `-32020`. An unsupported version in the modern envelope is rejected with HTTP `400` and error `-32022`.
 
-`2026-07-28` is a public version supported by reShapr `1.1.0`. It is not an experimental mode.
+`2026-07-28` is a supported protocol version, not an opt-in experimental mode.
 
 ## Dialects change the result shape
 
@@ -83,14 +81,14 @@ See **[Authenticate Backend Calls and Use Elicitation](../how-to-guides/security
 
 The MCP schema contains names for methods used in requests, responses, and client/server interactions. A constant alone does not mean that reShapr implements that method as a server capability.
 
-The proxy dispatcher in `1.1.0` handles:
+The operations common to both modes include:
 
 - `initialize` and `server/discover` for the applicable lifecycle mode;
 - `tools/list` and `tools/call`;
 - `prompts/list` and `prompts/get`;
 - `resources/list`, `resources/templates/list`, and `resources/read`.
 
-Methods such as roots, sampling, completion, logging, and Resource subscriptions are not dispatched as reShapr server capabilities. In modern mode, methods removed by the `2026-07-28` revision, including `initialize`, `ping`, `logging/setLevel`, `resources/subscribe`, and `resources/unsubscribe`, return HTTP `404` with JSON-RPC `-32601`. Another unimplemented method returns the ordinary in-band `-32601` response.
+Roots, sampling, completion, and logging are not dispatched as reShapr server capabilities. In modern mode, removed methods including `initialize`, `ping`, `logging/setLevel`, `resources/subscribe`, and `resources/unsubscribe` return HTTP `404` with JSON-RPC `-32601`. reShapr **1.3.0** supports a distinct method, `subscriptions/listen`, for Resource updates on an AsyncAPI Exposition. A stateless client can also use the [Events extension](./mcp-events.md); neither path introduces an MCP session.
 
 Use the **[MCP Support Matrix](../references/mcp-support.md)** for the method-level view. Use **[Test an MCP Endpoint](../how-to-guides/test-mcp-endpoint.md)** for executable requests in both modes.
 
@@ -102,6 +100,6 @@ Do not translate one mode into the other by changing headers alone. Negotiation,
 
 ## Evidence and limits
 
-This explanation describes reShapr `1.1.0`, verified on 2026-09-21. The release-tagged **[MCP schema](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/mcp/McpSchema.java)** owns the version list and protocol vocabulary. The **[MCP controller](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/mcp/McpController.java)** owns negotiation and dispatch, while the **[legacy](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/mcp/LegacyProtocolDialect.java)** and **[modern](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/mcp/ModernProtocolDialect.java)** dialects own response shaping.
+See the [MCP Support Matrix](../references/mcp-support.md#verification-sources) for the exact Gateway commit, dispatcher and dialect implementations used for the 1.3 review.
 
 reShapr exposes MCP over Streamable HTTP. It does not provide a WebSocket MCP transport, and this page does not claim client-side support in any particular agent framework or SDK.

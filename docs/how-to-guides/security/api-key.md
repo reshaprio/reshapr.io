@@ -1,13 +1,9 @@
 ---
-description: Protect a reShapr MCP endpoint with an API key, verify access, and rotate the key without restarting the proxy.
 verification:
   product: reShapr
-  version: 1.2.0
-  date: 2026-11-20
-release_review:
-  runtime: 1.2.0
-  date: 2026-11-20
-  scope: release-tagged CLI and live Compose replay of access checks and key rotation without proxy restart
+  version: 1.3.0
+  date: 2026-12-09
+description: Protect a reShapr MCP endpoint with an API key, verify access, and rotate the key without restarting the proxy.
 ---
 
 # Protect an MCP Endpoint with an API Key
@@ -16,7 +12,7 @@ An API key restricts the client-to-proxy boundary of an MCP endpoint. reShapr st
 
 ## Prerequisites
 
-- reShapr CLI `1.2.0`, authenticated with `reshapr login`
+- reShapr CLI, authenticated with `reshapr login`
 - A Service ID and its backend endpoint
 - `curl` and `jq`
 
@@ -59,7 +55,7 @@ curl --silent --output /dev/null --write-out '%{http_code}\n' \
   --header 'Content-Type: application/json' \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: server/discover' \
-  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-curl","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-curl","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "$MCP_URL"
 ```
 
@@ -74,7 +70,7 @@ curl --silent --show-error \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: server/discover' \
   --header "x-reshapr-key: $RESHAPR_API_KEY" \
-  --data '{"jsonrpc":"2.0","id":2,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-curl","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":2,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-curl","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "$MCP_URL" | jq '.result.supportedVersions'
 ```
 
@@ -103,7 +99,7 @@ curl --silent --output /dev/null --write-out '%{http_code}\n' \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: server/discover' \
   --header "x-reshapr-key: $RESHAPR_OLD_API_KEY" \
-  --data '{"jsonrpc":"2.0","id":3,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-curl","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":3,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-curl","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "$MCP_URL"
 ```
 

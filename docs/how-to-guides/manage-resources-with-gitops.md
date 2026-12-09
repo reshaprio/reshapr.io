@@ -1,14 +1,9 @@
 ---
-description: Organize, reconcile, update, and safely remove reShapr Kubernetes resources through a GitOps workflow.
 verification:
-  product: reShapr controllers
-  version: 0.0.3
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.1
-  controllers: 0.0.5
-  date: 2026-12-08
-  scope: Flux Git sync and prune, plan updates, SecretSource cleanup, artifact collisions and retention
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
+description: Organize, reconcile, update, and safely remove reShapr Kubernetes resources through a GitOps workflow.
 ---
 
 # Manage reShapr Resources with GitOps
@@ -18,7 +13,7 @@ Use this guide to manage reShapr custom resources as desired state without coupl
 ## Prerequisites
 
 - A Kubernetes cluster with reShapr controllers `0.0.5` installed
-- A registered operator identity with access to the target reShapr `1.2.1` organization
+- A registered operator identity with access to the target reShapr `1.3.0` organization
 - `kubectl` access to the application and `reshapr-system` namespaces
 - A Git repository reconciled to the cluster
 - A completed **[first GitOps-managed MCP endpoint](../tutorials/first-gitops-mcp-endpoint.md)** or equivalent Service, ConfigurationPlan, and Exposition
@@ -111,7 +106,7 @@ kubectl get customtools.reshapr.io,resources.reshapr.io,prompts.reshapr.io,skill
     @tsv'
 ```
 
-On runtime `1.2.1` with controllers `0.0.5`, manage **at most one artifact CR per Service**. The operator sends the CR name but uploads the file as `artifact.json`; the control plane uses that filename. Distinct CR names do not prevent replacements or name conflicts. Compare each `status.artifactId` with the Service's actual attachments, especially before pruning: multiple `READY` CRs can refer to the same artifact. Attach additional artifacts with distinct filenames through the CLI instead.
+On runtime `1.3.0` with controllers `0.0.5`, manage **at most one artifact CR per Service**. The operator sends the CR name but uploads the file as `artifact.json`; the control plane uses that filename. Distinct CR names do not prevent replacements or name conflicts. Compare each `status.artifactId` with the Service's actual attachments, especially before pruning: multiple `READY` CRs can refer to the same artifact. Attach additional artifacts with distinct filenames through the CLI instead.
 
 ## Update a ConfigurationPlan through Git
 

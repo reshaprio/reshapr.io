@@ -1,18 +1,16 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Understand Code Mode discovery and execution flows, sandbox trust boundaries, resource guardrails, and failure semantics.
-release_review:
-  runtime: 1.1.0
-  controllers: 0.0.4
-  charts: 0.0.15
-  date: 2026-10-19
-  scope: release-tagged source review; not a live command replay
 ---
 
 # Code Mode: Flows and Security Boundaries
 
 Code Mode changes how an MCP client works with an Exposition, not which backend permissions it has. The model discovers a small part of the API, writes JavaScript to compose calls, and receives the script's reduced result. Execution takes place inside the reShapr proxy, rather than in the MCP client or an LLM provider's container.
 
-For configuration and example MCP calls, see [Use Code Mode](../how-to-guides/use-code-mode.md). This page explains the behavior and tradeoffs in reShapr **1.1.0**; it does not reproduce a captured live session.
+In the [Code Mode walkthrough](../how-to-guides/use-code-mode.md), the client discovers the forecast operation, fetches its types and returns only the temperature. The same Plan exposes just the meta-tools in `CODE`, both surfaces in `HYBRID`, and no meta-tools in `TOOLS`. The sections below explain why those surfaces differ and which limits apply during execution.
 
 ## Why Put Orchestration in the Proxy?
 
@@ -108,7 +106,7 @@ After completing elicitation, the client resubmits the snippet. Since preflight 
 
 ## Guardrails and Their Boundaries
 
-These are the defaults injected by reShapr **1.1.0**, not a recommended production sizing profile:
+These are the defaults injected by the proxy, not a recommended production sizing profile:
 
 | Guardrail | Default | What It Bounds |
 |---|---|---|
@@ -143,10 +141,10 @@ Derived calls are traced under the execution rather than duplicated as individua
 
 ## Sources and Related Patterns
 
-Release-tagged implementation and tests establish the reShapr behavior described here:
+The pinned implementation and tests establish the reShapr behavior described here:
 
-- [Dispatch, preflight, and injected defaults](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/mcp/ToolCallExecutor.java).
-- [Selected surface, discovery, execution, and error handling](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/mcp/code/CodeModeExecutor.java).
-- [Sandbox execution, memory ceiling, and cancellation](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/mcp/script/CustomToolScriptRunner.java), including the [CPU-loop timeout regression test](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/test/java/io/reshapr/proxy/mcp/script/CustomToolScriptRunnerTest.java).
+- [Dispatch, preflight, and injected defaults](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/ToolCallExecutor.java).
+- [Selected surface, discovery, execution, and error handling](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/code/CodeModeExecutor.java).
+- [Sandbox execution, memory ceiling, and cancellation](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/script/CustomToolScriptRunner.java), including the [CPU-loop timeout regression test](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/test/java/io/reshapr/proxy/mcp/script/CustomToolScriptRunnerTest.java).
 
 [Cloudflare's Code Mode article](https://blog.cloudflare.com/code-mode/) and [Anthropic's code execution with MCP article](https://www.anthropic.com/engineering/code-execution-with-mcp) explain the wider pattern: callable code APIs, progressive discovery, and processing results outside model context. [Anthropic's programmatic tool calling](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling) is a related provider-managed implementation. Their execution environments, filesystem examples, and benchmark figures are not reShapr contracts or prerequisites.

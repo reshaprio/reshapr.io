@@ -1,13 +1,9 @@
 ---
-description: Assign, adjust, disable, and verify reShapr organization quotas through the Web UI, CLI, or administration API.
 verification:
   product: reShapr
-  version: 1.2.1
-  date: 2026-11-23
-release_review:
-  runtime: 1.2.1
-  date: 2026-11-23
-  scope: live Web UI, CLI and administration API quota assignment, tenant read-back, enforcement and capacity recovery for all three metrics
+  version: 1.3.0
+  date: 2026-12-09
+description: Assign, adjust, disable, and verify reShapr organization quotas through the Web UI, CLI, or administration API.
 ---
 
 # Assign and Monitor Organization Quotas
@@ -20,9 +16,9 @@ Quotas restrict resource counts. They do not rate-limit MCP requests or reserve 
 
 You need:
 
-- a reShapr `1.2.1` control plane and the name of an existing organization;
+- a reShapr `1.3.0` control plane and the name of an existing organization;
 - the deployment-wide administration API key;
-- reShapr CLI `1.2.1` for the CLI path;
+- reShapr CLI `1.3.0` for the CLI path;
 - a deployed Web UI configured with its server-side administration API key for the Web UI path;
 - `curl` and `jq` for the API path;
 - a normal user session with membership in the target organization to perform the tenant-side verification.
@@ -117,7 +113,7 @@ Unset the key when the administration step is complete:
 unset RESHAPR_ADMIN_API_KEY
 ```
 
-The CLI command uses the standard assignment API. New quota records start with `remaining` equal to `limit`. In `1.1.0`, updating an existing record preserves consumed units and recalculates `remaining` from the new limit, clamped between zero and that limit. For example, changing a limit from `10` to `15` with `3` remaining produces `8` remaining. No force operation is needed for an ordinary limit change.
+The CLI command uses the standard assignment API. New quota records start with `remaining` equal to `limit`. Updating an existing record preserves consumed units and recalculates `remaining` from the new limit, clamped between zero and that limit. For example, changing a limit from `10` to `15` with `3` remaining produces `8` remaining. No force operation is needed for an ordinary limit change.
 
 ## Manage quotas with the administration API
 
@@ -255,4 +251,4 @@ When an enabled quota reaches zero remaining, the corresponding create or first-
 
 Use **[Automate reShapr with the CLI in CI/CD](../automate-with-cli-in-cicd.md)** to place quota checks around resource automation. Review **[Product Interfaces](../../references/interfaces.md)** to choose the canonical API or CLI reference for a deeper integration.
 
-The release-tagged [administration API contract](https://github.com/reshaprio/reshapr/blob/1.2.1/reshapr-admin-ctrl-openapi.yaml), [administrative CLI guide](https://github.com/reshaprio/reshapr/blob/1.2.1/cli/ADMIN_CLI.md), and [Web UI implementation](https://github.com/reshaprio/reshapr/tree/1.2.1/web-ui) remain the canonical interface references.
+The revision-pinned [administration API contract](https://github.com/reshaprio/reshapr/blob/1.3.0/reshapr-admin-ctrl-openapi.yaml), [administrative CLI guide](https://github.com/reshaprio/reshapr/blob/1.3.0/cli/ADMIN_CLI.md), and [Web UI implementation](https://github.com/reshaprio/reshapr/tree/1.3.0/web-ui) remain the canonical interface references.

@@ -1,13 +1,9 @@
 ---
-description: Build and verify a Scripted Custom Tool that combines same-Service and cross-Service calls behind one MCP action.
 verification:
   product: reShapr
-  version: 1.2.1
-  date: 2026-11-23
-release_review:
-  runtime: 1.2.1
-  date: 2026-11-23
-  scope: live Compose replay of cross-Service calls, partial and terminal failures, all four guardrails, and restoration of the default timeout
+  version: 1.3.0
+  date: 2026-12-09
+description: Build and verify a Scripted Custom Tool that combines same-Service and cross-Service calls behind one MCP action.
 ---
 
 # Build a Scripted Custom Tool
@@ -50,7 +46,7 @@ Use this pattern when the sequence represents a reusable business action. Keep o
 
 ## Prerequisites
 
-- reShapr CLI `1.2.1`, authenticated against reShapr Online or a local `1.2.1` environment
+- reShapr CLI `1.3.0`, authenticated against reShapr Online or a local `1.3.0` environment
 - `curl` and `jq`
 - Docker Compose v2 when testing the timeout override on the local stack
 - A running proxy registered as a Gateway in Gateway Group `1`
@@ -165,7 +161,7 @@ export TODOS_MCP_ENDPOINT
 unset SCRIPTED_TOOLS SCRIPTED_ARTIFACTS
 ```
 
-In reShapr `1.2.1`, a scripted Custom Tool can call its declared lower-level Tools even when they are not selected for direct MCP access. The `tools` allow-list permits the internal `get_todos_todoid` call without exposing that primitive on this endpoint. The cross-Service `get_users_userid` Tool is selected on the Users Plan but is not added to the Todos endpoint. Operation selection controls client-visible discovery and calls; it is not backend authorization.
+In reShapr `1.3.0`, a scripted Custom Tool can call its declared lower-level Tools even when they are not selected for direct MCP access. The `tools` allow-list permits the internal `get_todos_todoid` call without exposing that primitive on this endpoint. The cross-Service `get_users_userid` Tool is selected on the Users Plan but is not added to the Todos endpoint. Operation selection controls client-visible discovery and calls; it is not backend authorization.
 
 Set the scheme for your environment. reShapr Online uses `https`; the local Compose proxy uses `http`:
 
@@ -175,7 +171,7 @@ export MCP_URL="https://$TODOS_MCP_ENDPOINT"
 
 If the returned endpoint already includes a scheme, assign it directly instead.
 
-If a newly created endpoint returns `404` despite appearing in `reshapr expo get`, check **[proxy synchronization](./operations/troubleshoot.md#proxy-did-not-receive-a-recent-change)**. This occurred during the `1.1.0` replay and required a controlled proxy restart before the calls below could complete.
+If a newly created endpoint returns `404` despite appearing in `reshapr expo get`, check **[proxy synchronization](./operations/troubleshoot.md#proxy-did-not-receive-a-recent-change)**. Wait for the changed endpoint to become discoverable before continuing.
 
 ## List and call the workflow Tool
 
@@ -198,7 +194,7 @@ call_tool() {
         arguments: $arguments,
         _meta: {
           "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-          "io.modelcontextprotocol/clientInfo": {name: "reshapr-docs", version: "1.1.0"},
+          "io.modelcontextprotocol/clientInfo": {name: "reshapr-docs", version: "1"},
           "io.modelcontextprotocol/clientCapabilities": {}
         }
       }
@@ -223,7 +219,7 @@ curl --silent --show-error \
   --header 'Accept: application/json, text/event-stream' \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: tools/list' \
-  --data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "$MCP_URL" | jq -r '.result.tools[].name'
 ```
 
@@ -299,11 +295,13 @@ services:
       RESHAPR_GATEWAY_SCRIPTING_TIMEOUT: 1
 ```
 
-Recreate only the proxy with the one-millisecond test limit:
+With the [1.3.0 CLI](https://github.com/reshaprio/reshapr/blob/1.3.0/cli/src/commands/run.ts), you can start a disposable Docker stack with `reshapr run --release 1.3.0 --compose-file scripted-timeout.override.yaml`. To restore the original settings, rerun the same command without the timeout file. Preserve any original `--ui` and other overlay options in both commands. The flag is a CLI feature; it does not require nightly runtime images.
+
+Alternatively, use Docker Compose directly. The commands below assume the base-only local stack; use the **same HOME, Compose project and original file list** that started your stack. Recreate only the proxy with the one-millisecond test limit:
 
 ```bash
 docker compose \
-  --file "$HOME/.reshapr/docker-compose-1.2.1.yml" \
+  --file "$HOME/.reshapr/docker-compose-1.3.0.yml" \
   --file scripted-timeout.override.yaml \
   up --detach --force-recreate gateway-01
 ```
@@ -314,24 +312,24 @@ Restore the release default and remove the temporary override:
 
 ```bash
 docker compose \
-  --file "$HOME/.reshapr/docker-compose-1.2.1.yml" \
+  --file "$HOME/.reshapr/docker-compose-1.3.0.yml" \
   up --detach --force-recreate gateway-01
 
 rm scripted-timeout.override.yaml
 ```
 
-For another deployment model, set `RESHAPR_GATEWAY_SCRIPTING_TIMEOUT` in the proxy workload and perform its normal rolling restart. In `1.1.0`, timeout cancellation interrupts script execution, including CPU-only loops, as covered by the release's sandbox regression test. It does not roll back backend calls already completed or guarantee cancellation of an external request already sent.
+For another deployment model, set `RESHAPR_GATEWAY_SCRIPTING_TIMEOUT` in the proxy workload and perform its normal rolling restart. Timeout cancellation interrupts script execution, including CPU-only loops, as covered by the release's sandbox regression test. It does not roll back backend calls already completed or guarantee cancellation of an external request already sent.
 
 ## Result
 
-The Todos MCP endpoint exposes one stable composed action alongside the same-Service generated Tool required by that action. A successful call returns one compact result; optional failures remain visible as warnings, required failures use a structured MCP Tool error, and undeclared or excessive calls are rejected by the proxy.
+The Todos MCP endpoint exposes the composed action and three diagnostic scripts. The underlying generated Todo Tool need not be advertised to MCP clients. A successful call returns one compact result; optional failures remain visible as warnings, required failures use a structured MCP Tool error, and undeclared or excessive calls are rejected by the proxy.
 
 ## Limits
 
 - Scripts can call reShapr Tools only; they cannot make arbitrary network requests.
 - Cross-Service calls are limited to the same organization and use the target Service's elected Exposition.
 - Every Tool a script may call must appear in its `tools` allow-list, including scripted Tools used for nesting.
-- A Tool called on the same Service must also remain selected by the current Plan and is consequently visible to MCP clients.
+- Omitting a lower-level Tool from client discovery does not prevent a selected script from invoking it through its declared allow-list.
 - The allow-list is not per-Tool OAuth authorization. OAuth scopes apply to the Exposition before MCP dispatch.
 - Script timeout, call-count, and depth limits are proxy settings and affect every scripted Tool served by that proxy.
 - JSONPlaceholder is a public test backend. Do not use its data or availability as a production dependency.

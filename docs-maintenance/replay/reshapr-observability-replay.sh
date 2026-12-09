@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-RUNTIME_VERSION="${RUNTIME_VERSION:-1.2.0}"
+RUNTIME_VERSION="${RUNTIME_VERSION:-1.3.0}"
 CHART_VERSION="${CHART_VERSION:-0.0.18}"
 PROXY_RELEASE="${PROXY_RELEASE:-docs-proxy}"
 PROXY_NAMESPACE="${PROXY_NAMESPACE:-docs-reshapr-system}"

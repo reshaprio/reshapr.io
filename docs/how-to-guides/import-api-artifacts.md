@@ -1,13 +1,9 @@
 ---
-description: Import OpenAPI 3, GraphQL, or Protobuf 3 API contracts from local files and remote URLs, and resolve common failures.
 verification:
   product: reShapr
-  version: 1.0.0
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.1
-  date: 2026-11-23
-  scope: live CLI file imports, an OpenAPI relative reference, remote GraphQL and ARTIFACT Secret; remote Protobuf dependency and both Web UI paths not verified
+  version: 1.3.0
+  date: 2026-12-09
+description: Import OpenAPI 3, GraphQL, or Protobuf 3 API contracts from local files and remote URLs, and resolve common failures.
 ---
 
 # Import OpenAPI, GraphQL, or Protobuf Artifacts
@@ -16,14 +12,14 @@ Import an API contract to create or update its reShapr Service and main Artifact
 
 ## Prerequisites
 
-- Access to a reShapr `1.2.0` environment
+- Access to a reShapr environment
 - Permission to import Artifacts in the current organization
 - For CLI procedures, the `reshapr` CLI authenticated against that environment
 - For remote sources, network access from the control plane to the source URL
 
 ## Choose the format and source
 
-| Contract | Recognition in `1.2.0` | Default Service identity | Recommended source |
+| Contract | Contract recognition | Default Service identity | Recommended source |
 |---|---|---|---|
 | OpenAPI | An `openapi: 3...` field in JSON or YAML | `info.title` and `info.version` | URL when the document has external `$ref` values |
 | GraphQL | A schema, query, mutation, or `# microcksId:` declaration | None; provide name and version | File or URL |
@@ -187,12 +183,13 @@ Use `reshapr service list` and `reshapr service get <service-id>` to inspect the
 
 ## Next steps
 
+- For an AsyncAPI contract describing Kafka events, use **[Expose Kafka Events](./expose-kafka-events.md)** instead. Its runtime and subscription prerequisites differ from the request/response APIs here.
 - Continue from an imported OpenAPI Service to an MCP endpoint with **[Web UI Quickstart: From Import to Exposition](../tutorials/web-ui-quickstart.md)**.
 - Learn how main and attached Artifacts differ in **[Services and Artifacts](../explanations/services-and-artifacts.md)**.
 - Add Prompts, Resources, Custom Tools, or output filters with **[Attach and Select reShapr Artifacts](./select-reshapr-artifacts.md)**.
 
 ## Evidence and limits
 
-The remote OpenAPI and self-contained local GraphQL and Protobuf examples were replayed with reShapr `1.1.0` on 2026-10-20. Protected URLs and dependency-resolution branches were not replayed. Format recognition follows the release-tagged **[Artifact importer factory](https://github.com/reshaprio/reshapr/blob/1.2.0/control-plane/src/main/java/io/reshapr/ctrl/artifacts/ArtifactImporterFactory.java)**. Metadata and dependency behavior follow the **[GraphQL importer](https://github.com/reshaprio/reshapr/blob/1.2.0/control-plane/src/main/java/io/reshapr/ctrl/artifacts/GraphQLImporter.java)**, **[Protobuf importer](https://github.com/reshaprio/reshapr/blob/1.2.0/control-plane/src/main/java/io/reshapr/ctrl/artifacts/ProtobufImporter.java)**, and **[OpenAPI importer](https://github.com/reshaprio/reshapr/blob/1.2.0/control-plane/src/main/java/io/reshapr/ctrl/artifacts/OpenAPIImporter.java)**.
+Format recognition follows the revision-pinned **[Artifact importer factory](https://github.com/reshaprio/reshapr/blob/1.3.0/control-plane/src/main/java/io/reshapr/ctrl/artifacts/ArtifactImporterFactory.java)**. Metadata and dependency behavior follow the **[GraphQL importer](https://github.com/reshaprio/reshapr/blob/1.3.0/control-plane/src/main/java/io/reshapr/ctrl/artifacts/GraphQLImporter.java)**, **[Protobuf importer](https://github.com/reshaprio/reshapr/blob/1.3.0/control-plane/src/main/java/io/reshapr/ctrl/artifacts/ProtobufImporter.java)**, and **[OpenAPI importer](https://github.com/reshaprio/reshapr/blob/1.3.0/control-plane/src/main/java/io/reshapr/ctrl/artifacts/OpenAPIImporter.java)**.
 
 Import validates and models a contract; it does not prove that the backend endpoint is reachable or that its runtime behavior matches the contract. Verify those properties after creating a Plan and Exposition.

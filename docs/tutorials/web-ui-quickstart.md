@@ -1,13 +1,9 @@
 ---
-description: Use the reShapr Web UI to import an OpenAPI contract, configure its backend, and publish an MCP endpoint.
 verification:
   product: reShapr
-  version: 1.2.1
-  date: 2026-11-20
-release_review:
-  runtime: 1.2.1
-  date: 2026-11-20
-  scope: release-tagged Web UI and Compose review; browser replay from sign-in through Exposition and live MCP verification
+  version: 1.3.0
+  date: 2026-12-09
+description: Use the reShapr Web UI to import an OpenAPI contract, configure its backend, and publish an MCP endpoint.
 ---
 
 # Web UI Quickstart: From Import to Exposition
@@ -16,7 +12,7 @@ Use the Web UI Quick Start to turn a public OpenAPI 3 contract into an MCP endpo
 
 ## Prerequisites
 
-- Access to a reShapr `1.2.1` Web UI and an account that can create Services, Configuration Plans, and Expositions
+- Access to a reShapr `1.3.0` Web UI and an account that can create Services, Configuration Plans, and Expositions
 - At least one running proxy registered as a Gateway in the **Default Gateway Group**
 - Outbound access from the control plane to GitHub and from the proxy to `https://api.open-meteo.com`
 
@@ -51,7 +47,7 @@ If the format is not recognized, confirm that you used the raw file URL and that
 
 Continue to **Artifacts**. This optional stage attaches reShapr-specific Prompts, Resources, Custom Tools, or output filters to the imported Service.
 
-Do not add an Artifact for this tutorial. Continue to **Plan** with only the main OpenAPI Artifact. You can add and select complementary Artifacts later with **[Attach and Select reShapr Artifacts](../how-to-guides/select-reshapr-artifacts.md)**.
+Do not add an Artifact for this tutorial. On a fresh Service this leaves only the main OpenAPI Artifact. Reimporting an existing Service does not detach its complementary Artifacts; those can change the Tool names that clients see. Continue to **Plan**. You can add and select complementary Artifacts later with **[Attach and Select reShapr Artifacts](../how-to-guides/select-reshapr-artifacts.md)**.
 
 ## Configure the backend
 
@@ -106,6 +102,6 @@ You used the Web UI to import an OpenAPI 3 contract, inspect its Service, config
 
 ## Evidence and limits
 
-This tutorial was replayed with the published reShapr `1.2.1` images on 2026-11-20 using Docker Compose at `http://localhost:3333`. The replay included creating and reopening the Exposition, discovering the published MCP server, and calling the forecast Tool on the URL shown in the Web UI. Optional endpoint security is covered in the linked guides, not in this replay. See the release-tagged **[Quick Start wizard](https://github.com/reshaprio/reshapr/blob/1.2.1/web-ui/src/lib/components/artifacts/QuickStartWizard.svelte)** and **[Artifact import form](https://github.com/reshaprio/reshapr/blob/1.2.1/web-ui/src/lib/components/artifacts/ImportArtifactForm.svelte)** for the implementation.
+See the release-tagged **[Quick Start wizard](https://github.com/reshaprio/reshapr/blob/1.3.0/web-ui/src/lib/components/artifacts/QuickStartWizard.svelte)** and **[Artifact import form](https://github.com/reshaprio/reshapr/blob/1.3.0/web-ui/src/lib/components/artifacts/ImportArtifactForm.svelte)** for the implementation.
 
 Quick Start uses the `default` Plan and Default Gateway Group rather than asking you to choose names or a target group. Use the full Plan and Exposition views when you need several Plans, another Gateway Group, or more control over the exposed MCP surface.

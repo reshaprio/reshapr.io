@@ -63,7 +63,9 @@ New features and bug fixes should be accompanied by automated tests. Pull reques
 
 ### Documentation verification
 
-The public `Verified` banner identifies the product, version and date of the last complete page verification. Advance `verification.version` and `verification.date` only after checking all documented procedural paths, alternatives and expected results against the published release. A partial replay does not qualify: retain the previous complete verification and record useful partial results, blockers and remaining checks in the private maintenance registry for the next full-page verification. Do not add `verification.scope` to public frontmatter. `release_review` records a separate release-source review and does not imply execution or appear in the banner.
+`verification` is the only public release metadata. The `Verified` badge names the product, the published runtime version and the verification date. Use that same release throughout the page, including npm installs, images, cached Compose filenames and source links. Independently versioned charts, controllers, protocols and example API contracts keep their own versions.
+
+For **every** release update, rebuild an isolated environment for **each** documented journey and run it from its stated starting point through its expected result, including alternatives. Do not infer success from a previous replay, a small source diff or a working shared stack. Verify non-procedural claims against the release contracts and exercise their executable examples. Record evidence and blockers privately; a page that cannot be fully verified has no badge, not an old version or a second “reviewed” marker. A release-wide verification remains incomplete while any required journey is blocked. See the [update playbook](docs-maintenance/update-playbook.md).
 
 ## Conventional commits
 

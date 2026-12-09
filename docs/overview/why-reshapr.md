@@ -1,3 +1,10 @@
+---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
+---
+
 # Why reShapr?
 
 Hey hey… wondering why we built reShapr? 🤔

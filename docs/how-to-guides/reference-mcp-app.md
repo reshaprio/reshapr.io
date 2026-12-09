@@ -1,16 +1,16 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Reference a remotely hosted MCP App from a Resources artifact and associate its UI with an exposed Tool.
-release_review:
-  runtime: 1.2.0
-  date: 2026-11-20
-  scope: release-tagged MCP App sample review; no compatible host replay
 ---
 
 # Reference an MCP App
 
 Use a **Resources artifact** to associate an exposed Tool with an MCP App, such as a GitHub user widget. reShapr references the UI and serves its Resource content through MCP; an Apps-capable host renders it. It does not turn an arbitrary web page into an MCP App or provide application hosting.
 
-This guide targets reShapr **1.2.0**. The [released GitHub MCP App sample](https://github.com/reshaprio/reshapr/tree/1.2.0/dev/github-user-mcp-app) contains the frontend and its build configuration. The associated [Custom Tools](https://github.com/reshaprio/reshapr/blob/1.2.0/dev/github-api-custom-tools.yaml) and [Resources](https://github.com/reshaprio/reshapr/blob/1.2.0/dev/github-api-resources.yaml) artifacts are separate files.
+The [released GitHub MCP App sample](https://github.com/reshaprio/reshapr/tree/1.3.0/dev/github-user-mcp-app) contains the frontend and its build configuration. The associated [Custom Tools](https://github.com/reshaprio/reshapr/blob/1.3.0/dev/github-api-custom-tools.yaml) and [Resources](https://github.com/reshaprio/reshapr/blob/1.3.0/dev/github-api-resources.yaml) artifacts are separate files.
 
 ## Prerequisites
 
@@ -68,5 +68,7 @@ Using the Exposition's existing authenticated MCP connection:
 4. In an Apps-capable host, call the Tool and confirm that its UI renders and can consume the result.
 
 See [Test an MCP endpoint](./test-mcp-endpoint.md) for transport headers and authentication. If Resource reads fail, check the remote URL from the proxy network. If HTML is returned but no UI renders, check host support, the Tool association, selected artifacts, CSP origins, and the host's browser console.
+
+If a cross-origin browser host initializes successfully but the next call reports “Missing MCP session”, check whether the browser can **read** the `MCP-Session-Id` response header. Seeing it in `curl` is not sufficient. For a session-based host, allow its specific origin and expose `MCP-Session-Id` and `MCP-Protocol-Version` in the gateway's CORS response. Keep the App sandbox on its own origin; do not disable its CSP.
 
 For the declarative fields, see [Resources](../references/resources-specification.md). Resource discovery alone does not prove that a particular client supports MCP Apps.

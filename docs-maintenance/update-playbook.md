@@ -152,7 +152,10 @@ Follow [`CONTRIBUTING.md`](../CONTRIBUTING.md). In particular:
 
 - use English;
 - use release-tagged links and examples for executable procedures;
-- update `verification` frontmatter only after replaying changed commands;
+- use **only `verification`** for the public badge. Move historical evidence to dated private records. Do not carry older badges into a new release, add `release_review`, or rewrite old replay dates as new observations;
+- inventory **every page and every procedural branch**, including unchanged procedures. For each journey provision a new isolated environment with the published components: fresh database, credentials, CLI home, backend and relevant clients/providers. Reuse image caches and test assertions, not a previous installation or its state. Test on the platform the instructions promise;
+- execute the page as written and assert the end result, not just readiness or exit status. Check non-procedural pages against the tag and run their examples. Record the environment, versions, results, blockers and teardown by page in `replay/`. If any required branch is blocked, leave its badge absent and the release verification open;
+- check the entire page for stale release references (commands, configuration, URLs, image tags, help output and prose). Pin separate chart/controller releases to their corresponding published versions; do not rewrite backend contract versions or MCP dialect dates as runtime versions;
 - keep volatile exhaustive contracts in their owner repositories;
 - state relevant limitations next to the claims they qualify;
 - do not edit generated files.
@@ -170,6 +173,8 @@ git diff --check
 ```
 
 Tests unrelated to the changed area can remain unchanged, but `npm run build` is the final repository-wide documentation check.
+
+Before declaring a **release update complete**, run `npm run docs:audit -- --require-verified`. Unlike the ordinary in-progress audit, this gate lists every unverified page and exits unsuccessfully if any remain. Resolve missing replays; never add a badge just to pass the gate.
 
 ## 10. Review the publication boundary
 
@@ -191,7 +196,8 @@ The maintenance directory must remain private source material:
 - [ ] Resolved limitations remain in the historical registry.
 - [ ] Coverage and persona journeys match the authored corpus.
 - [ ] Blogs remain `historical-only` and non-normative.
-- [ ] Executable docs were replayed against their declared release.
+- [ ] Each journey ran in a rebuilt environment on the target release; incomplete branches are explicitly listed and not certified.
+- [ ] No prior runtime version, second badge or candidate SHA remains in current public guidance. Verify rendered badges and machine-readable outputs as well as source.
 - [ ] Relevant `docs-maintenance/replay/` preflights pass and any required live checks are recorded.
 - [ ] `npm run docs:audit` and `npm run build` pass.
 - [ ] No `docs-maintenance/` content appears in published output.

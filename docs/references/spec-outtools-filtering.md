@@ -1,11 +1,9 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Define ToolsOutputFilters to retain, patch, or convert MCP tool outputs before they reach the model.
-release_review:
-  runtime: 1.1.0
-  controllers: 0.0.4
-  charts: 0.0.15
-  date: 2026-10-19
-  scope: release-tagged source review; not a live command replay
 ---
 
 # Tools Output Filtering
@@ -19,9 +17,9 @@ This supports two common requirements:
 - **Response scope.** A GraphQL node with many scalar properties or a REST endpoint returning a deeply nested JSON tree can expose fields that are irrelevant to the task. Filtering at the gateway retains only the required response shape.
 - **Stable response shape.** Retaining and patching known fields gives the Agent a smaller, more predictable result independent of the underlying API protocol.
 
-In reShapr `1.1.0`, a filter-processing error returns the original Tool response. Treat `ToolsOutputFilters` as response shaping, **not as a security or data-loss-prevention boundary**. Prevent access to sensitive fields in the backend contract and authorization layer.
+A filter-processing error returns the original Tool response. Treat `ToolsOutputFilters` as response shaping, **not as a security or data-loss-prevention boundary**. Prevent access to sensitive fields in the backend contract and authorization layer.
 
-reShapr applies filtering universally, regardless of the source protocol (REST, GraphQL, gRPC), because filters operate on the canonical JSON response produced by reShapr's protocol converters.
+For REST, GraphQL and gRPC Tools, filters operate on the canonical response produced by the protocol converter. They do not transform Kafka event payloads delivered by poll, stream or webhook. See [MCP Events](../explanations/mcp-events.md) for event selection.
 
 ## A first example
 

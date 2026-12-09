@@ -1,4 +1,8 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Understand how Gateway Groups and logical Gateways connect Expositions to running reShapr proxy instances.
 ---
 
@@ -18,7 +22,7 @@ The proxy is specific to reShapr's MCP data plane. It is not a general-purpose A
 
 ## Gateway Groups are configuration targets
 
-A Gateway Group is a named, organization-owned resource with a set of labels. An Exposition targets one or more Gateway Groups instead of addressing individual proxy instances.
+A Gateway Group is a named, organization-owned resource with a set of labels. Each Exposition targets one Gateway Group rather than individual proxy instances; the same Plan can be exposed separately in another group.
 
 Labels can express deployment criteria such as `environment=production`, `region=eu-west`, or `organization=acme`. Their meaning is an operator convention: a label does not by itself enforce network isolation, data residency, capacity, or a service level.
 

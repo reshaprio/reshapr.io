@@ -1,11 +1,9 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Define Custom Tools to rename, condense, and translate default API operations into LLM-friendly MCP tools.
-release_review:
-  runtime: 1.1.0
-  controllers: 0.0.4
-  charts: 0.0.15
-  date: 2026-10-19
-  scope: release-tagged source review; not a live command replay
 ---
 
 # Custom Tools
@@ -19,10 +17,11 @@ reShapr provides **an easy way to design and specify your Custom Tools using a s
 Let’s explain this concept via a simple example: we want to provide an MCP Tool that fetches details on a GitHub user. The official MCP Server is a no-brainer as it provides too many high-risk operations, so we decided to produce our own reShapr-powered one, reusing the GitHub GraphQL API and reducing the surface to only the existing `user` operation. You can do this in reshapr using this command:
 
 ```bash
-reshapr import -f ../dev/github-api.graphql --sn 'GitHub GraphQL' --sv '20250917' --be https://api.github.com/graphql --io '["user"]'
+# From the root of the reShapr runtime checkout:
+reshapr import -f dev/github-api.graphql --sn 'GitHub GraphQL' --sv '20250917' --be https://api.github.com/graphql --io '["user"]'
 ```
 
-That produces an MCP endpoint with only the `user` operation, but the generated Tool still reflects the GraphQL API's parameters and relation navigation. A task-specific Tool can make the expected input and selection explicit.
+That produces an MCP endpoint with only the `user` operation, but the generated Tool still reflects the GraphQL API's parameters and relation navigation. Calling GitHub requires a [backend Secret](../how-to-guides/security/backend-auth-and-elicitation.md); exposing the schema does not grant GitHub access. A task-specific Tool can make the expected input and selection explicit.
 
 Let’s say we want default information on the user, but also its avatar and details on its latest followers… We can define a new `get_user_with_latest_followers(login)` tool for a specific use case, and we just have to create and attach this simple YAML file:
 
@@ -69,7 +68,7 @@ In the case of custom tools using `arguments`, the value **can** be expressed us
 
 ## Scripted Custom Tools
 
-Available since reShapr `0.0.15`, a Custom Tool can also define its behavior with a JavaScript `script`. This is useful when a single business action needs to orchestrate several existing tools, possibly from different Services of the same organization, and return a compact result that is easier for an Agent to use.
+A Custom Tool can also define its behavior with a JavaScript `script`. This is useful when a single business action needs to orchestrate several existing tools, possibly from different Services of the same organization, and return a compact result that is easier for an Agent to use.
 
 Use **[Build a Scripted Custom Tool](../how-to-guides/build-scripted-custom-tool.md)** for an end-to-end procedure covering cross-Service calls, asynchronous orchestration, failures, and runtime guardrails.
 

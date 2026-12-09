@@ -1,13 +1,9 @@
 ---
-description: Build a repeatable CI/CD workflow with the reShapr CLI, structured output, explicit checks, and controlled deletion.
 verification:
-  product: reShapr CLI
-  version: 1.2.1
-  date: 2026-11-23
-release_review:
-  runtime: 1.2.1
-  date: 2026-11-23
-  scope: live Bash create and update runs with a dedicated identity, stable IDs, Plan patch, MCP call, deletion guard and session cleanup
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
+description: Build a repeatable CI/CD workflow with the reShapr CLI, structured output, explicit checks, and controlled deletion.
 ---
 
 # Automate reShapr with the CLI in CI/CD
@@ -20,8 +16,8 @@ reShapr provides scriptable CLI and API operations. It does not provide a native
 
 You need:
 
-- Node.js 20 or later and reShapr CLI `1.2.1` installed in the job image;
-- a reShapr `1.2.1` control plane and a running proxy registered as a Gateway in the default Gateway Group;
+- Node.js 20 or later and reShapr CLI `1.3.0` installed in the job image;
+- a reShapr `1.3.0` control plane and a running proxy registered as a Gateway in the default Gateway Group;
 - a dedicated automation identity restricted to the target organization;
 - the identity password stored as a masked CI secret;
 - an OpenAPI 3, GraphQL, or Protobuf source tracked by the build;
@@ -49,9 +45,11 @@ Expose the password to the job as `RESHAPR_PASSWORD` through the CI platform's s
 The CLI stores its session under `$HOME/.reshapr/config`. Give each job an isolated home directory and restrict its permissions:
 
 ```bash
-export HOME="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/reshapr-ci-${CI_JOB_ID:-$$}"
-mkdir -p "${HOME}"
-chmod 700 "${HOME}"
+set -euo pipefail
+: "${RUNNER_TEMP:?set RUNNER_TEMP to a private, job-owned directory}"
+RESHAPR_JOB_HOME="${RUNNER_TEMP}/reshapr-ci-$$"
+mkdir -m 700 -- "${RESHAPR_JOB_HOME}"
+export RESHAPR_JOB_HOME HOME="${RESHAPR_JOB_HOME}"
 ```
 
 Do not cache or publish this directory as a job artifact. Remove it in the CI platform's unconditional cleanup stage.
@@ -128,7 +126,7 @@ IMPORT_RESULT="$(
 )"
 ```
 
-For the same Service name and version, release `1.1.0` updates the imported Service instead of creating a duplicate. With `--backendEndpoint`, it creates the `default` Configuration Plan and Exposition when absent, then reuses them on later imports.
+For the same Service name and version, the control plane updates the imported Service instead of creating a duplicate. With `--backendEndpoint`, it creates the `default` Configuration Plan and Exposition when absent, then reuses them on later imports.
 
 Validate the complete structured result before using any identifier:
 
@@ -226,7 +224,9 @@ unset RESHAPR_TOKEN
 This example permits deletion only when no Configuration Plan references the Artifact:
 
 ```bash
-jq -e '(.impactedPlans // []) | length == 0' \
+jq -e --arg id "${ARTIFACT_ID}" '
+  .artifactId == $id and .mainArtifact == false and .impactedPlans == []
+' \
   <<<"${DELETION_IMPACT}" >/dev/null
 
 reshapr artifact delete "${ARTIFACT_ID}" --force
@@ -239,10 +239,11 @@ The CLI reports expected absence and other HTTP failures with the same non-zero 
 
 ## Clean up job credentials
 
-Remove the isolated CLI state from an unconditional cleanup stage, including after a failed deployment:
+Remove the isolated CLI state from an unconditional cleanup stage, including after a failed deployment. Persist `RESHAPR_JOB_HOME` as a job variable if cleanup runs in a new shell; never fall back to that shell's `HOME`:
 
 ```bash
-rm -rf "${HOME}/.reshapr"
+rm -f -- "${RESHAPR_JOB_HOME:?missing job-specific home}/.reshapr/config"
+rmdir -- "${RESHAPR_JOB_HOME}/.reshapr" "${RESHAPR_JOB_HOME}"
 ```
 
 Use the CI platform's protected workspace cleanup rather than relying only on this final command.
@@ -265,4 +266,4 @@ The job authenticates without a password argument, observes existing state, impo
 
 Use **[Manage reShapr Resources with GitOps](./manage-resources-with-gitops.md)** when Kubernetes controllers should own desired state. Review **[Product Interfaces](../references/interfaces.md)** to choose between the CLI, public APIs, Web UI, and Kubernetes controllers.
 
-The release-tagged [CLI implementation](https://github.com/reshaprio/reshapr/tree/1.2.1/cli) and [public API contract](https://github.com/reshaprio/reshapr/blob/1.2.1/reshapr-public-openapi.yaml) remain the canonical interface references.
+The revision-pinned [CLI implementation](https://github.com/reshaprio/reshapr/tree/1.3.0/cli) and [public API contract](https://github.com/reshaprio/reshapr/blob/1.3.0/reshapr-public-openapi.yaml) remain the canonical interface references.

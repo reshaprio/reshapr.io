@@ -1,15 +1,5 @@
 ---
 description: Full reference for reShapr CLI commands — login, import, attach, config, expo, secrets, gateway management, and more.
-verification:
-  product: reShapr CLI
-  version: 1.0.0
-  date: 2026-09-22
-release_review:
-  runtime: 1.1.0
-  controllers: 0.0.4
-  charts: 0.0.15
-  date: 2026-10-19
-  scope: release-tagged source review; not a live command replay
 ---
 
 # reShapr CLI Reference
@@ -20,7 +10,7 @@ release_review:
 
 The login command authenticates you against a reShapr control plane. Depending on the server configuration (SaaS, on-premises with OIDC, or on-premises with local credentials), the CLI will automatically select the appropriate authentication flow.
 
-```bash
+```text
 reshapr login [options]
 ```
 
@@ -30,7 +20,7 @@ Available options:
 - `-p, --password <password>` : Your reShapr password (for password-based login)
 - `-o, --org <org>` : Your reShapr organization name
 - `-s, --server <server>` : Your reShapr Control Plane URL (defaults to `https://try.reshapr.io`)
-- `-k, --insecure` : Skip SSL certificate validation
+- `-k, --insecure` : Disable TLS certificate validation for this login. The setting persists for calls to the saved server. Prefer a trusted CA; do not use this workaround on a production connection.
 - `--password-stdin` : Read password from stdin (mutually exclusive with `-p`)
 
 :::info
@@ -75,7 +65,7 @@ Example output (identity, deployment mode, version, and timestamps vary):
   Organization: my-org
   Server      : https://try.reshapr.io
 ℹ️  Server Information
-  Version     : 1.0.0
+  Version     : 1.3.0
   Build time  : <build timestamp>
   Mode        : saas
   Internal IDP: https://idp.reshapr.io
@@ -85,7 +75,7 @@ Example output (identity, deployment mode, version, and timestamps vary):
 
 Switches the current CLI context to another organization of which the authenticated user is a member. The CLI stores the replacement token for subsequent commands.
 
-```bash
+```text
 reshapr switch-org <target-org>
 ```
 
@@ -122,16 +112,15 @@ The import command also allows you to quickly configure and expose the discovere
 This exposition can be further configured with the most common options:
 
 - `--apiKey` : Allow the generation of an API key to secure access to an MCP endpoint exposed by gateways.  See the **[`reshapr config create` command details](cli-commands.md)** below
-- `--internalOAuth2` : Allows secure access to an MCP endpoint using OAuth 2 authorization backed by the reShapr Internal OAuth Identity Provider. See the **[`reshapr config create` command details](cli-commands.md)** below
 - `--bs, --backendSecret <backendSecretId>` : Allow the specification of a Backend Secret to use when exposing an MCP Endpoint on gateways. See **[Backend Secrets](../explanations/security-model.md)**.
 
-Below is an example of an all-in-one command that imports a local GraphQL schema, sets its name and version, and exposes it with an API key so that it targets the GitHub GraphQL endpoint:
+From the root of the [runtime checkout](https://github.com/reshaprio/reshapr/tree/1.3.0), this imports the GitHub GraphQL schema and protects the new MCP endpoint with an API key. Calling GitHub itself also requires a backend credential; the MCP API key does not authorize requests to GitHub.
 
 ```bash
-reshapr import -f ../dev/github-api.graphql --sn 'GitHub GraphQL' --sv '20250917' --be https://api.github.com/graphql --apiKey
+reshapr import -f dev/github-api.graphql --sn 'GitHub GraphQL' --sv '20250917' --be https://api.github.com/graphql --apiKey
 ```
 
-```bash
+```text
 ✅ Import successful!
 ℹ️  Discovered Service GitHub GraphQL with ID: 0N2G4YZFDD3ZF
 ⚠️  The API Key to access future expositions is: c8d90391-xxxx-xxxx-xxxx-xxxxb004dfdb
@@ -161,13 +150,13 @@ Similar to the `import` command, you need to instruct reShapr on how to retrieve
 When specifying a remote URL with the `-u` option, it can also be useful to specify a Secret with the `-s, --secret <artifactSecret>` to authorize access to the remote endpoint. Check the **[Secret commands](cli-commands.md)** just below to learn how to create them.
 :::
 
-Here's an example of an artifact attachment:
+For the GitHub Service imported above, attach the matching Custom Tools artifact from the same checkout:
 
 ```bash
-reshapr attach -f ../dev/github-api-prompts.yaml
+reshapr attach -f dev/github-api-custom-tools.yaml
 ```
 
-```bash
+```text
 ✅ Attachment successful!
 ℹ️  Discovered Artifact file with ID: 0NKVYHWSR9VPT
 ```
@@ -176,7 +165,7 @@ reshapr attach -f ../dev/github-api-prompts.yaml
 
 The artifact list command lets you list all artifacts associated with a given Service.
 
-```bash
+```text
 reshapr artifact list -s <serviceId>
 ```
 
@@ -189,7 +178,7 @@ Available options:
 reshapr artifact list -s 0N2G4YZFDD3ZF
 ```
 
-```bash
+```text
 ID             NAME                  TYPE                        MAIN
 0NKVYHWSR9VPT  github-api.graphql    GRAPHQL_SCHEMA              Yes
 0NKVZAB12X3YZ  github-api-prompts    RESHAPR_PROMPTS              No
@@ -199,7 +188,7 @@ ID             NAME                  TYPE                        MAIN
 
 This command retrieves details of a specific artifact by its ID.
 
-```bash
+```text
 reshapr artifact get <id> [options]
 ```
 
@@ -212,7 +201,7 @@ Available options:
 reshapr artifact get 0NKVYHWSR9VPT
 ```
 
-```bash
+```text
 ℹ️  Artifact details
 ID           : 0NKVYHWSR9VPT
 Name         : github-api.graphql
@@ -228,7 +217,7 @@ Path         : N/A
 
 Deletes an artifact by ID and reports the effect on Configuration Plans that reference it before asking for confirmation.
 
-```bash
+```text
 reshapr artifact delete <id> [options]
 ```
 
@@ -242,7 +231,7 @@ Available options:
 
 Lists all services registered in your organization.
 
-```bash
+```text
 reshapr service list [options]
 ```
 
@@ -254,7 +243,7 @@ Available options:
 reshapr service list
 ```
 
-```bash
+```text
 ID             NAME               VERSION  TYPE     AGE
 0N0802V07SZEH  Open-Meteo APIs    1.0      REST     3d
 0N2G4YZFDD3ZF  GitHub GraphQL     20250917 GRAPHQL  1d
@@ -264,7 +253,7 @@ ID             NAME               VERSION  TYPE     AGE
 
 Retrieves detailed information about a specific service, including all discovered operations.
 
-```bash
+```text
 reshapr service get <id> [options]
 ```
 
@@ -276,7 +265,7 @@ Available options:
 reshapr service get 0N0802V07SZEH
 ```
 
-```bash
+```text
 ℹ️  Service details
 ID          : 0N0802V07SZEH
 Name        : Open-Meteo APIs
@@ -293,7 +282,7 @@ Operations :
 
 Deletes a service by its ID. This will also remove all associated artifacts, configuration plans, and expositions.
 
-```bash
+```text
 reshapr service delete <id> [options]
 ```
 
@@ -309,7 +298,7 @@ Deleting a service is a destructive operation. All associated artifacts, configu
 reshapr service delete 0N0802V07SZEH
 ```
 
-```bash
+```text
 ? Deleting this service will also remove associated artifacts, config plans & expositions. Are you sure you want to proceed? Yes
 ✅ Service 0N0802V07SZEH deleted successfully.
 ```
@@ -333,16 +322,16 @@ Then, depending on your Secret's nature, you will have to use one or more of the
 - `-h, --tokenHeader <tokenHeader>` : When using token or API key-based authentication, the token header will allow you to customize the HTTP header used to send the token value.
 - `-c, --certificate <path>` : When accessing a TLS-secured endpoint, you may want to provide your specific X509 certificate using the PEM format.
 
-Since reShapr `0.0.15`, sensitive backend Secret values can be literal values or **[secret references](../explanations/security-model.md#secret-references)** such as `${env:GITHUB_TOKEN}`. In that case, the control plane stores the reference, and the Gateway resolves the actual value locally when calling the backend endpoint.
+Sensitive backend Secret values can be literal values or **[secret references](../explanations/security-model.md#secret-references)** such as `${env:GITHUB_TOKEN}`. In that case, the control plane stores the reference, and the Gateway resolves the actual value locally when calling the backend endpoint.
 
 Below is an example of a secret creation:
 
 ```bash
-reshapr secret create my-secret --description 'A secret to access a super secured endpoint' -B \ 
--t acme_wXl53oz5gFeSmBt8awTUJI72yQSrtbMP -h x-acme-api-key --certificate ../certs/my-secret.pem
+reshapr secret create my-secret --description 'Backend API key' -B \
+  -t '${env:ACME_API_KEY}' -h x-acme-api-key
 ```
 
-```bash
+```text
 ✅ Secret my-secret created successfully with ID: 0N084D4H90937
 ```
 
@@ -367,7 +356,7 @@ reshapr secret create-elicitation 3rd-party-oauth --oc reshapr-saas \
 --ote https://idp.example.com/realms/3rdparty/protocol/openid-connect/token
 ```
 
-```bash
+```text
 ✅ Elicitation secret 3rd-party-oauth created successfully with ID: 0NWN2WHGEA2JP
 ```
 
@@ -391,7 +380,7 @@ The proxy requests and caches an access token without user elicitation. See **[A
 
 Lists all secrets in your organization.
 
-```bash
+```text
 reshapr secret list [options]
 ```
 
@@ -403,7 +392,7 @@ Available options:
 reshapr secret list
 ```
 
-```bash
+```text
 ID             NAME              TYPE      DESCRIPTION
 0N084D4H90937  my-secret         ENDPOINT  A secret to access a super secured endpoint
 0NWN2WHGEA2JP  3rd-party-oauth   ENDPOINT  
@@ -413,7 +402,7 @@ ID             NAME              TYPE      DESCRIPTION
 
 Retrieves details of a specific secret by its ID.
 
-```bash
+```text
 reshapr secret get <id> [options]
 ```
 
@@ -425,7 +414,7 @@ Available options:
 reshapr secret get 0N084D4H90937
 ```
 
-```bash
+```text
 ℹ️  Secret details
 ID          : 0N084D4H90937
 Name        : my-secret
@@ -438,9 +427,9 @@ Description : A secret to access a super secured endpoint
 
 ### `reshapr secret update` command
 
-Opens an interactive editor to update a secret's properties. Immutable fields (ID, organization) are preserved automatically.
+Opens an editor by default. To update just part of the Secret without opening an editor, use `--patch '{"description":"Updated description"}'`. `--file` and `--data` instead take a complete definition. Immutable fields are preserved.
 
-```bash
+```text
 reshapr secret update <id>
 ```
 
@@ -448,11 +437,11 @@ reshapr secret update <id>
 
 Deletes a secret by its ID.
 
-```bash
+```text
 reshapr secret delete <id>
 ```
 
-```bash
+```text
 ✅ Secret deleted successfully: 0N084D4H90937
 ```
 
@@ -462,7 +451,7 @@ reshapr secret delete <id>
 
 Lists all configuration plans in your organization.
 
-```bash
+```text
 reshapr config list [options]
 ```
 
@@ -475,7 +464,7 @@ Available options:
 reshapr config list
 ```
 
-```bash
+```text
 ID             NAME                            SERVICE        BACKEND                          API_KEY  OAUTH2_CONFIG
 0N4B3WS9Z6KBV github-issues-config            0N2G4YZFDD3ZF https://api.github.com/graphql   Yes      No
 ```
@@ -484,7 +473,7 @@ ID             NAME                            SERVICE        BACKEND           
 
 Retrieves detailed information about a specific configuration plan.
 
-```bash
+```text
 reshapr config get <id> [options]
 ```
 
@@ -496,7 +485,7 @@ Available options:
 reshapr config get 0N4B3WS9Z6KBV
 ```
 
-```bash
+```text
 ℹ️  Configuration plan details
 ID              : 0N4B3WS9Z6KBV
 Name            : github-issues-config
@@ -533,7 +522,7 @@ reshapr config create github-issues-config -d 'GH issue-related operations confi
 
 The CLI will ask you if you want to proceed by choosing the operations you want to include or the operations you want to exclude:
 
-```bash
+```text
 The service GitHub GraphQL has 283 operation(s) available. You can filter them to include or exclude specific operations.
 ? Do you want to include or exclude operations? (Use arrow keys)
   No
@@ -543,7 +532,7 @@ The service GitHub GraphQL has 283 operation(s) available. You can filter them t
 
 And then let you select the operations in a list:
 
-```bash
+```text
 ? Select operations to include: (Press <space> to select, <a> to toggle all, <i> to invert selection, and <enter> to proceed)
  ◯ updateProjectColumn
  ◯ createCheckSuite
@@ -566,7 +555,7 @@ Request-header propagation can be configured on `config create` and `config crea
 
 - `--reqhp, --requestHeaderPolicy <json>`: Allow, deny, or rename request headers. A rename is expressed as `"Source:Target"` in the `rename` array.
 - `--passthrough`: Allow the incoming `Authorization` header to reach the backend. This shortcut is mutually exclusive with `--requestHeaderPolicy` and is not recommended outside bounded development or debugging.
-- `--reshp, --responseHeaderPolicy <json>`: Store response rules for forward compatibility. Runtime `1.1.0` does not enforce them.
+- `--reshp, --responseHeaderPolicy <json>`: Store response rules for forward compatibility. The runtime does not enforce them.
 
 ```bash
 reshapr config create backend-header-policy \
@@ -579,7 +568,6 @@ Finally, you can use the Configuration plan to enable security options. Below ar
 
 - `--bs, --backendSecret <backendSecretId>` : Allow the specification of a Backend Secret to use when exposing an MCP Endpoint on gateways
 - `--apiKey` : Allow the generation of an API key to secure access to an MCP endpoint exposed by gateways. The MCP client should then provide this API key to the server using an `x-reshapr-key` HTTP header. The API key will be provided just once during the creation of the Configuration Plan. You must store it in a safe place. You can later use the `renew-api-key` command to revoke the existing API key and generate a new one
-- `--internalOAuth2` : Allows secure access to an MCP endpoint using OAuth 2 authorization backed by the *reShapr Internal OAuth Identity Provider*. This command registers an OAuth 2 Client ID dedicated to accessing future MCP endpoints for this Service. The Client ID will be provided just once during the creation of the Configuration Plan. You must store it in a safe place. You can later authenticate yourself with social providers using the `oauth2 auth-client <clientID>` command
 
 ### `reshapr config create-oauth` command
 
@@ -603,9 +591,9 @@ reshapr config create-oauth 'oauth2-plan for Open-Meteo APIs' -s 0NTK2N8P7GMQR -
 
 ### `reshapr config update` command
 
-Opens an interactive editor to update an existing configuration plan. Immutable fields (ID, organization) are preserved automatically.
+Opens an editor by default. For an automated change, use `--patch '{"backendTimeout":4200}'` (JSON Merge Patch), or supply the complete definition with `--file` or `--data`. Keep the Service and Plan identifiers; see the [CI workflow](../how-to-guides/automate-with-cli-in-cicd.md).
 
-```bash
+```text
 reshapr config update <id>
 ```
 
@@ -619,7 +607,7 @@ Given a Configuration Plan that was previously created with the `--apiKey` optio
 
 Duplicates a Configuration Plan under a new name.
 
-```bash
+```text
 reshapr config duplicate <id> --name <newName> [options]
 ```
 
@@ -632,7 +620,7 @@ Available options:
 
 Deletes a configuration plan by its ID. This may also remove associated expositions.
 
-```bash
+```text
 reshapr config delete <id> [options]
 ```
 
@@ -648,7 +636,7 @@ Deleting a configuration plan may also remove associated expositions.
 reshapr config delete 0N4B3WS9Z6KBV
 ```
 
-```bash
+```text
 ? Deleting this config plan may also remove associated expositions. Are you sure you want to proceed? Yes
 ✅ Configuration plan 0N4B3WS9Z6KBV deleted successfully.
 ```
@@ -659,7 +647,7 @@ reshapr config delete 0N4B3WS9Z6KBV
 
 Lists all expositions in your organization. By default, only active expositions are shown.
 
-```bash
+```text
 reshapr expo list [options]
 ```
 
@@ -672,7 +660,7 @@ Available options:
 reshapr expo list
 ```
 
-```bash
+```text
 ID             SERVICE                    BACKEND                          ENDPOINTS                                                  AGE
 0N2G4Z0ASD034  GitHub GraphQL:20250917    https://api.github.com/graphql   mcp.beta.reshapr.io                                       1d
 ```
@@ -681,7 +669,7 @@ ID             SERVICE                    BACKEND                          ENDPO
 
 Retrieves detailed information about a specific exposition, including its active gateway endpoints.
 
-```bash
+```text
 reshapr expo get <id> [options]
 ```
 
@@ -693,7 +681,7 @@ Available options:
 reshapr expo get 0N2G4Z0ASD034
 ```
 
-```bash
+```text
 ℹ️  Exposition details
 ID          : 0N2G4Z0ASD034
 Created on  : 2025-09-26T14:43:37.686+00:00
@@ -723,7 +711,7 @@ Gateway Endpoints
 
 Creates a new exposition by associating a Configuration Plan with a Gateway Group.
 
-```bash
+```text
 reshapr expo create [options]
 ```
 
@@ -737,7 +725,7 @@ Available options:
 reshapr expo create -c 0N4B3WS9Z6KBV -g 1
 ```
 
-```bash
+```text
 ✅ Exposition created successfully with ID: 0N2G4Z0ASD034
 ```
 
@@ -745,11 +733,11 @@ reshapr expo create -c 0N4B3WS9Z6KBV -g 1
 
 Deletes an exposition by its ID.
 
-```bash
+```text
 reshapr expo delete <id>
 ```
 
-```bash
+```text
 ✅ Exposition 0N2G4Z0ASD034 deleted successfully.
 ```
 
@@ -759,7 +747,7 @@ reshapr expo delete <id>
 
 Lists all Gateway Groups in your organization.
 
-```bash
+```text
 reshapr gateway-group list [options]
 ```
 
@@ -771,7 +759,7 @@ Available options:
 reshapr gateway-group list
 ```
 
-```bash
+```text
 ID             ORG       NAME       LABELS
 1              my-org    default    {}
 0N5X2AB9CD3EF  my-org    staging    {"env":"staging"}
@@ -781,7 +769,7 @@ ID             ORG       NAME       LABELS
 
 Creates a new Gateway Group with an optional set of labels for Gateway matching.
 
-```bash
+```text
 reshapr gateway-group create <name> [options]
 ```
 
@@ -794,7 +782,7 @@ Available options:
 reshapr gateway-group create production -l '{"env":"production","region":"eu-west-1"}'
 ```
 
-```bash
+```text
 ✅ Gateway group 'production' created successfully with ID: 0N7Y3CD8EF4GH
 ```
 
@@ -802,11 +790,11 @@ reshapr gateway-group create production -l '{"env":"production","region":"eu-wes
 
 Deletes a Gateway Group by its ID.
 
-```bash
+```text
 reshapr gateway-group delete <id>
 ```
 
-```bash
+```text
 ✅ Gateway group with ID '0N7Y3CD8EF4GH' deleted successfully.
 ```
 
@@ -820,7 +808,7 @@ Lists all API tokens in your organization. API tokens are used by gateways to re
 reshapr api-token list
 ```
 
-```bash
+```text
 ID             NAME              VALID UNTIL
 0N9A4EF0GH5IJ  gateway-token-1   Mon, 15 Dec 2025 00:00:00 GMT
 ```
@@ -829,7 +817,7 @@ ID             NAME              VALID UNTIL
 
 Creates a new API token for gateway registration.
 
-```bash
+```text
 reshapr api-token create <name> [options]
 ```
 
@@ -841,7 +829,7 @@ Available options:
 reshapr api-token create my-gateway-token -v 90
 ```
 
-```bash
+```text
 ⚠️  The API Token to register Gateway is: my-org-a1b2c3d4-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 ⚠️  Make sure to store it securely, as it will not be shown again.
 ```
@@ -850,7 +838,7 @@ reshapr api-token create my-gateway-token -v 90
 
 Deletes an API token by its ID.
 
-```bash
+```text
 reshapr api-token delete <tokenId> [options]
 ```
 
@@ -866,7 +854,7 @@ Deleting an API token will prevent gateways that use it from connecting to reSha
 reshapr api-token delete 0N9A4EF0GH5IJ
 ```
 
-```bash
+```text
 ? Deleting this API token will prevent Gateways that use it to connect to Reshapr. Are you sure you want to proceed? Yes
 ℹ️  API token with ID 0N9A4EF0GH5IJ deleted successfully.
 ```
@@ -877,7 +865,7 @@ reshapr api-token delete 0N9A4EF0GH5IJ
 
 Lists and checks your reShapr quotas, showing limits and remaining capacity for each metered resource.
 
-```bash
+```text
 reshapr quotas [options]
 ```
 
@@ -889,7 +877,7 @@ Available options:
 reshapr quotas
 ```
 
-```bash
+```text
 ORG       METRIC                   ENABLED  LIMIT  REMAINING
 my-org    exposition.count         Y        10     8
 my-org    gateway-group.count      Y        3      2
@@ -904,7 +892,7 @@ Use **[Assign and Monitor Organization Quotas](../how-to-guides/administration/o
 
 Starts reShapr locally using Docker Compose (or Podman Compose), or with `container run` on apple/container. The CLI downloads the appropriate compose file from the GitHub repository for the specified release, caches it locally, and starts the containers.
 
-```bash
+```text
 reshapr run [options]
 ```
 
@@ -913,33 +901,28 @@ Available options:
 - `-r, --release <release>` : Release of the containers to run (defaults to `latest`; use `nightly` for the latest development build)
 - `-e, --engine <engine>` : Container engine to use (`docker`, `podman` or `apple` for apple/container). Without this option, the CLI tries `docker`, then `podman`, then `container`
 - `--ui` : Download and deploy the Web UI Compose add-on
+- `-f, --compose-file <file>` (1.3.0): Merge an additional local Compose file **after** the release file and optional UI add-on. Repeat `-f` to apply files in order; keep them accessible for `status` and `stop`. This changes the deployment, not which runtime release the CLI downloads.
 
 ```bash
 reshapr run
 ```
 
-Example output when `latest` resolves to 0.2.3:
-
-```text
-ℹ️  Resolved 'latest' to release '0.2.3'.
-ℹ️  Downloading compose file from https://raw.githubusercontent.com/reshaprio/reshapr/refs/tags/0.2.3/install/docker-compose-all-in-one.yml...
-✅ Compose file saved to ~/.reshapr/docker-compose-0.2.3.yml
-ℹ️  Starting Reshapr containers (release: 0.2.3, engine: docker)...
-✅ Reshapr containers started successfully.
-```
+The CLI reports the resolved release, caches the corresponding Compose file, and starts the stack. `latest` selects the most recent published release; pin a version for reproducible runs.
 
 To use a specific release with Podman:
 
 ```bash
-reshapr run -r 0.2.3 -e podman
+reshapr run -r 1.3.0 -e podman
 ```
+
+If your rootless Podman installation does not resolve `library/postgres:17-alpine`, use the fully qualified image override in the [Compose guide](../how-to-guides/docker-compose.md). Confirm `reshapr info` after login; the startup message alone is not a readiness check.
 
 To run on a Mac with apple/container, which has no Compose and ignores the Compose `restart`, `extra_hosts` and `volumes` settings, see [Run on apple/container](../how-to-guides/run-on-apple-container.md).
 
 To include the Web UI:
 
 ```bash
-reshapr run --release 0.2.3 --ui
+reshapr run --release 1.3.0 --ui
 ```
 
 ### `reshapr status` command
@@ -953,10 +936,10 @@ reshapr status
 Example output:
 
 ```text
-ℹ️  Reshapr containers (release: 0.2.3, engine: docker, started at: <timestamp>)
+ℹ️  Reshapr containers (release: <release>, engine: docker, started at: <timestamp>)
 NAME                    IMAGE                                      STATUS
-reshapr-control-plane   <control-plane image>:0.2.3                Up
-reshapr-proxy           <proxy image>:0.2.3                        Up
+reshapr-control-plane   <control-plane image>:<release>            Up
+reshapr-proxy           <proxy image>:<release>                    Up
 ```
 
 ### `reshapr stop` command
@@ -970,7 +953,7 @@ reshapr stop
 Example output:
 
 ```text
-ℹ️  Stopping Reshapr containers (release: 0.2.3, engine: docker)...
+ℹ️  Stopping Reshapr containers (release: <release>, engine: docker)...
 ✅ Reshapr containers stopped successfully.
 ```
 
@@ -978,11 +961,13 @@ Example output:
 
 The `reshapr admin` command manages control-plane users, organizations, quotas, memberships, and service accounts. These commands require a deployment admin API key and do not require a normal user login.
 
-```bash
+```text
 reshapr admin [--admin-api-key <key>] [--server <url>] <command>
 ```
 
-Prefer the `RESHAPR_ADMIN_API_KEY` environment variable to placing the key in shell history. See **[Manage Organizations, Owners, and Memberships](../how-to-guides/administration/organizations-and-memberships.md)** and **[Assign and Monitor Organization Quotas](../how-to-guides/administration/organization-quotas.md)** for applied workflows, the **[Admin CLI guide](https://github.com/reshaprio/reshapr/blob/main/cli/ADMIN_CLI.md)** for the current subcommands and examples, or run `reshapr admin --help`.
+Prefer the `RESHAPR_ADMIN_API_KEY` environment variable to placing the key in shell history. See **[Manage Organizations, Owners, and Memberships](../how-to-guides/administration/organizations-and-memberships.md)** and **[Assign and Monitor Organization Quotas](../how-to-guides/administration/organization-quotas.md)** for applied workflows, the **[Admin CLI guide](https://github.com/reshaprio/reshapr/blob/1.3.0/cli/ADMIN_CLI.md)** for the current subcommands and examples, or run `reshapr admin --help`.
+
+`reshapr admin service-account` manages the control-plane record for a Kubernetes workload. `create <name>` requires `--k8s-subject <namespace:name>`, `--allowed-organizations <json-array>` and `--validity-days <positive-integer>`. Use `list` to find the **record ID**, then `update <id>` or `delete <id>`. This does not create a Kubernetes ServiceAccount or issue a Gateway registration token.
 
 Database encryption commands report the active key and re-encrypt stored sensitive fields with that key:
 
@@ -995,11 +980,11 @@ Rotation is idempotent and reports the numbers of Secret and Configuration Plan 
 
 ## Shell completion
 
-Release `1.1.0` provides generated shell completion through `reshapr completion`. Run `reshapr completion --help` to select and install the script for the current shell; completion itself does not require an authenticated session.
+The CLI provides generated shell completion through `reshapr completion`. Run `reshapr completion --help` to select and install the script for the current shell; completion itself does not require an authenticated session.
 
 ## Structured output
 
-Most of the CLI commands allow a `--output <format>`  option (or just `-o` for the short alternative) that allows you to format the output in either `json` or `yaml`. Using this flag option is extremely convenient, combined with utilities such as `jq` or `yq`, for automating publication or configuration changes on reShapr.
+Many commands accept `-o json` or `-o yaml` for use with `jq` or `yq`. Check each command's help: `api-token list`, for example, has no `-o` option. An empty `admin service-account list -o json` can return no output rather than `[]`; handle that case before parsing.
 
 Below is an example:
 
@@ -1007,7 +992,7 @@ Below is an example:
 reshapr service list -o json
 ```
 
-```bash
+```json
 [
   {
     "id": "0N0802V07SZEH",
@@ -1024,6 +1009,6 @@ reshapr service list -o json
 reshapr service get 0N0802V07SZEH -o json | jq .name
 ```
 
-```bash
+```json
 "Open-Meteo APIs"
 ```

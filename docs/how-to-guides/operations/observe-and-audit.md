@@ -1,15 +1,9 @@
 ---
-description: Export reShapr proxy telemetry, follow distributed traces, route audit logs, and expose proxy metrics to Prometheus.
 verification:
-  product: reShapr stack
-  version: 1.0.0 / charts 0.0.14
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.1
-  controllers: 0.0.5
-  charts: 0.0.18
-  date: 2026-12-08
-  scope: verified trace through instrumented backend, separate OTLP sinks, Prometheus Operator scrape after port correction and rollback
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
+description: Export reShapr proxy telemetry, follow distributed traces, route audit logs, and expose proxy metrics to Prometheus.
 ---
 
 # Observe the reShapr Proxy
@@ -22,7 +16,7 @@ This procedure configures the proxy telemetry pipeline. Enabling audit for a par
 
 You need:
 
-- a reShapr proxy `1.2.1` deployed with the proxy chart `0.0.18`;
+- a reShapr proxy `1.3.0` deployed with the proxy chart `0.0.18`;
 - an OpenTelemetry Collector endpoint reachable from the proxy namespace;
 - a telemetry backend where you can search exported logs and traces;
 - an existing MCP endpoint and an instrumented backend for end-to-end trace verification;
@@ -120,6 +114,8 @@ sequenceDiagram
 The backend must be instrumented and configured to extract the propagated context before it can contribute its own spans. Collector connectivity alone does not instrument the backend.
 
 Send a known read-only `tools/call` from a client that injects `traceparent`, then search your tracing backend for that trace ID. A complete trace should connect the inbound proxy request to its Tool and backend-client spans; an instrumented backend should continue the same trace. Use **[Test an MCP endpoint](../test-mcp-endpoint.md)** for the request shape.
+
+Use the lowercase header `traceparent` for this check. On reShapr `1.3.0`, sending `Traceparent` instead preserved the trace ID but made the backend span a child of the original caller rather than the proxy's backend-client span. Compare parent span IDs: finding all the spans in one trace is not enough.
 
 These spans let platform engineers separate proxy processing time from the backend call duration and locate failures at the relevant boundary. Sampling still determines whether all participating spans are retained.
 
@@ -223,7 +219,7 @@ The proxy exports traces, metrics, and logs to your Collector, continues distrib
 
 ## Limits
 
-- Release `1.2.1` supports OpenTelemetry behavior for the proxy. It does not establish equivalent coverage for the control plane, Web UI, operator, or admission controller.
+- Release `1.3.0` supports OpenTelemetry behavior for the proxy. It does not establish equivalent coverage for the control plane, Web UI, operator, or admission controller.
 - End-to-end traces require callers and backends to propagate compatible trace context and export their own spans.
 - Telemetry export depends on the OpenTelemetry SDK, Collector connectivity, configured pipelines, sampling, and backend retention.
 - Audit records appear only for Configuration Plans where audit is enabled.
@@ -234,4 +230,4 @@ The proxy exports traces, metrics, and logs to your Collector, continues distrib
 
 Use **[Audit MCP Endpoint Calls](../audit-mcp-endpoint.md)** to enable audit on a Configuration Plan. Use **[Troubleshoot an Exposition or Proxy](./troubleshoot.md)** to choose the relevant signal for a failed request.
 
-The release-tagged [proxy telemetry configuration](https://github.com/reshaprio/reshapr/blob/1.2.1/proxy/src/main/resources/application.properties) and [proxy chart values](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/proxy/values.yaml) remain the canonical configuration references.
+The revision-pinned [proxy telemetry configuration](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/resources/application.properties) and [proxy chart values](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/proxy/values.yaml) remain the canonical configuration references.

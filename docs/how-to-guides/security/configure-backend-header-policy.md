@@ -1,14 +1,9 @@
 ---
-description: Control which MCP request headers the reShapr proxy forwards to HTTP and gRPC backends, including explicit allow, deny, and rename rules.
 verification:
   product: reShapr
-  version: 1.0.0 / controllers 0.0.3
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.1
-  controllers: 0.0.5
-  date: 2026-11-23
-  scope: live CLI filtering, rename, and Authorization passthrough against an echo backend; Kubernetes schema review only
+  version: 1.3.0
+  date: 2026-12-09
+description: Control which MCP request headers the reShapr proxy forwards to HTTP and gRPC backends, including explicit allow, deny, and rename rules.
 ---
 
 # Configure Backend Request Header Policy
@@ -21,10 +16,10 @@ This guide shows the CLI and Kubernetes forms of the same policy, then verifies 
 
 You need:
 
-- reShapr `1.2.0` and its CLI;
+- reShapr and its CLI;
 - for the Kubernetes path, controllers `0.0.5`;
 - an imported REST, GraphQL, or gRPC Service;
-- an OAuth-protected Configuration Plan or the inputs needed to create one;
+- for the CLI example, an OAuth issuer and JWKS endpoint; for the Kubernetes example, an isolated test gateway and backend reachable only inside the lab;
 - a test backend operation that returns or records received request headers;
 - an Exposition for the Configuration Plan;
 - `curl` and `jq`.
@@ -119,13 +114,15 @@ spec:
           to: Authorization
 ```
 
-Add this block to a complete Configuration Plan manifest whose Service, backend endpoint, endpoint OAuth policy, and Secret references are already defined. Apply it through the same GitOps workflow that owns the Plan, then wait for its status to become `READY`.
+Add this block to the complete Configuration Plan manifest for your test Service and backend. Apply it through the GitOps workflow that owns the Plan, then wait for `READY` and check that `observedGeneration` matches the new generation.
 
-The controller API also reserves `spec.headerPolicy.response`. In controllers `0.0.5` and reShapr `1.2.0`, response rules are not enforced by the proxy. Do not configure them as a security control.
+The `0.0.5` CRD does **not** configure inbound JWT issuers, JWKS or scopes. Its `spec.oauth2` credentials apply to the **backend**, not the MCP client. Test this branch through a loopback port-forward to an isolated Exposition without endpoint authentication; do not make that endpoint internet-accessible. If the endpoint must enforce OAuth, use the CLI-owned Plan above instead.
+
+The controller API also reserves `spec.headerPolicy.response`. Response rules are not enforced by the proxy. Do not configure them as a security control.
 
 ## Verify the forwarded headers
 
-Create an Exposition for the Plan as described in **[Protect an MCP Endpoint with OAuth 2.0](./oauth.md)**. Set its URL, a read-only Tool backed by the echo service, and a valid endpoint access token:
+Set the URL of the Exposition and a read-only Tool backed by the echo service. For the CLI-owned Plan, obtain a valid [endpoint access token](./oauth.md) and include the `Authorization: Bearer` header shown below. For the isolated Kubernetes branch, use the forwarded URL and omit **only** that curl header and the `MCP_ACCESS_TOKEN` export. Keep `X-Backend-Authorization` in both cases: it tests the rename, not endpoint login.
 
 ```bash
 export MCP_URL='https://<gateway-host>/mcp/<organization>/<exposition-name>'
@@ -149,7 +146,7 @@ jq -n \
         "io.modelcontextprotocol/protocolVersion": "2026-07-28",
         "io.modelcontextprotocol/clientInfo": {
           name: "reshapr-header-policy-check",
-          version: "1.1.0"
+          version: "1"
         },
         "io.modelcontextprotocol/clientCapabilities": {}
       }
@@ -180,7 +177,7 @@ Also confirm that MCP transport headers such as `MCP-Protocol-Version` did not r
 ## Limits
 
 - For gRPC backends, the same request policy applies before headers become call metadata. The proxy additionally removes `Accept`, `Content-Type`, and `User-Agent`, which the gRPC transport manages.
-- Response header rules are reserved but not enforced in reShapr `1.2.0`.
+- Response header rules are reserved but not enforced.
 - Explicitly allowing `Authorization` or `Cookie` transfers their security impact to the backend.
 - Rename rules express an intentional trust transition and can target a normally denied header such as `Authorization`.
 - Header filtering does not restrict which Tools are visible or callable.
@@ -189,4 +186,4 @@ Also confirm that MCP transport headers such as `MCP-Protocol-Version` did not r
 
 Use **[Authenticate Backend Calls and Use Elicitation](./backend-auth-and-elicitation.md)** when the backend credential should come from a reShapr Secret instead of an MCP client header. Review **[Configuration Plans and Expositions](../../explanations/configuration-and-exposition.md)** for the wider composition model.
 
-The release-tagged [header policy engine](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/proxy/HeaderPolicyEngine.java), [gRPC proxy integration](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/proxy/GrpcProxyService.java), [runtime tests](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/test/java/io/reshapr/proxy/proxy/HeaderPolicyEngineTest.java), and [controllers API](https://github.com/reshaprio/reshapr-controllers/blob/0.0.5/api/src/main/java/io/reshapr/kubernetes/api/configurationplan/v1alpha1/HeaderPolicy.java) own the behavior described here.
+The revision-pinned [header policy engine](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/proxy/HeaderPolicyEngine.java), [gRPC proxy integration](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/proxy/GrpcProxyService.java), [runtime tests](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/test/java/io/reshapr/proxy/proxy/HeaderPolicyEngineTest.java), and [controllers API](https://github.com/reshaprio/reshapr-controllers/blob/0.0.5/api/src/main/java/io/reshapr/kubernetes/api/configurationplan/v1alpha1/HeaderPolicy.java) own the behavior described here.

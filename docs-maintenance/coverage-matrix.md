@@ -1,10 +1,10 @@
 # Documentation coverage matrix
 
-**Assessed:** 2026-10-19
+**Assessed:** 2026-12-09
 
-**Product baseline:** reShapr `1.1.0`, controllers `0.0.4`, corrected Helm charts `0.0.15`
+**Product baseline:** reShapr `1.3.0`; controllers `0.0.5`; Helm charts `0.0.18`. Coverage here describes authored content, not successful execution of every path.
 
-**Corpus:** 57 authored docs pages, 9 blog files, and 2 content test files
+**Corpus:** 61 authored docs pages, 12 blog files (including one draft), and 2 content test files
 
 This matrix maps the semantic IDs in [`product-baseline.md`](product-baseline.md) to the current authored corpus. A blank Diataxis column is not automatically a gap: a capability needs only the page types that serve a real reader task.
 
@@ -23,6 +23,7 @@ Coverage statuses:
 | Capability | Coverage | Tutorial | How-to | Explanation | Reference |
 |---|---|---|---|---|---|
 | `CAP-OPENAPI-3-IMPORT` | covered | `docs/tutorials/getting-started.md`<br>`docs/tutorials/web-ui-quickstart.md` | `docs/how-to-guides/import-api-artifacts.md` | `docs/explanations/services-and-artifacts.md` | `docs/references/features.md` |
+| `CAP-ASYNCAPI-IMPORT` | covered | - | `docs/how-to-guides/expose-kafka-events.md` | `docs/explanations/services-and-artifacts.md` | `docs/references/features.md` |
 | `CAP-OPENAPI-2-IMPORT` | not-documentable | `docs/tutorials/web-ui-quickstart.md` (boundary) | `docs/how-to-guides/import-api-artifacts.md` (boundary) | - | `docs/references/features.md` (boundary) |
 | `CAP-GRAPHQL-IMPORT` | covered | - | `docs/how-to-guides/import-api-artifacts.md` | `docs/explanations/services-and-artifacts.md` | `docs/references/features.md` |
 | `CAP-PROTOBUF-GRPC` | covered | - | `docs/how-to-guides/import-api-artifacts.md` | `docs/explanations/services-and-artifacts.md` | `docs/references/features.md` |
@@ -54,6 +55,8 @@ Coverage statuses:
 | `CAP-MCP-URL-ELICITATION` | covered | - | `docs/how-to-guides/security/backend-auth-and-elicitation.md` | `docs/explanations/security-model.md` | `docs/references/mcp-support.md` |
 | `CAP-MCP-CACHE-HINTS` | covered | - | - | `docs/explanations/configuration-and-exposition.md` | `docs/references/mcp-support.md` |
 | `CAP-MCP-ADDITIONAL-SERVER-METHODS` | not-documentable | - | - | `docs/explanations/mcp-compatibility.md` (boundary) | `docs/references/mcp-support.md` (boundary) |
+| `CAP-MCP-EVENTS` | covered | - | `docs/how-to-guides/expose-kafka-events.md` | `docs/explanations/mcp-events.md` | `docs/references/mcp-support.md` |
+| `CAP-MCP-EVENTS-WEBHOOK` | covered | - | `docs/how-to-guides/expose-kafka-events.md` | `docs/explanations/mcp-events.md` | `docs/references/environment-variables.md` |
 
 ### Control plane and governance
 
@@ -106,6 +109,7 @@ Coverage statuses:
 | `CAP-WEB-UI-QUICK-START` | covered | `docs/tutorials/web-ui-quickstart.md` | - | `docs/explanations/api-to-agent.md` | - |
 | `CAP-LOCAL-DOCKER-RUNTIME` | covered | `docs/tutorials/getting-started.md` | `docs/how-to-guides/docker-compose.md` | `docs/explanations/deployment-models-trust-boundaries.md` | `docs/references/features.md` |
 | `CAP-LOCAL-APPLE-CONTAINER-RUNTIME` | covered | - | `docs/how-to-guides/run-on-apple-container.md` | - | `docs/references/cli-commands.md`<br>`docs/references/features.md` |
+| `CAP-CLI-COMPOSE-OVERLAYS` | covered | - | `docs/how-to-guides/docker-compose.md` | - | `docs/references/cli-commands.md` |
 
 ### Kubernetes and GitOps
 
@@ -169,6 +173,9 @@ There are no `missing` released or partial capabilities in this baseline. Unsupp
 | `LIM-TOON-OUTPUT-ONLY` | Filter reference | `docs/references/spec-outtools-filtering.md`<br>`docs/references/features.md` | covered |
 | `LIM-MCP-NO-WEBSOCKET` | MCP reference and endpoint test | `docs/references/mcp-support.md`<br>`docs/how-to-guides/test-mcp-endpoint.md` | covered |
 | `LIM-MCP-METHODS-UNSUPPORTED` | MCP method matrix | `docs/references/mcp-support.md`<br>`docs/explanations/mcp-compatibility.md` | covered |
+| `LIM-EVENTS-BROKER` | Broker, format and event filtering scope | `docs/explanations/mcp-events.md`<br>`docs/references/spec-outtools-filtering.md` | covered |
+| `LIM-EVENTS-RESUME` | Retention and per-replica Resource buffers | `docs/explanations/mcp-events.md` | covered |
+| `LIM-EVENTS-WEBHOOK-LEASE` | Receiver identity, duplicates and expiry | `docs/explanations/mcp-events.md` | covered |
 | `LIM-ELICITATION-IDENTITY-BOUND` | Elicitation procedure and security model | `docs/how-to-guides/security/backend-auth-and-elicitation.md`<br>`docs/explanations/security-model.md` | covered |
 | `LIM-CACHE-HINTS-MODERN-ONLY` | MCP reference | `docs/references/mcp-support.md`<br>`docs/explanations/configuration-and-exposition.md` | covered |
 | `LIM-SERVICE-NO-IMMUTABLE-ROLLBACK` | Lifecycle or upgrade content when rollback is discussed | `docs/explanations/resource-lifecycle.md`<br>`docs/how-to-guides/operations/upgrade-and-rotate.md` | covered |
@@ -199,7 +206,8 @@ There are no `missing` released or partial capabilities in this baseline. Unsupp
 | `LIM-HEADER-POLICY-REQUEST-ONLY` | Header-policy procedure, Configuration Plan explanation, and Kubernetes reference | `docs/how-to-guides/security/configure-backend-header-policy.md`<br>`docs/explanations/configuration-and-exposition.md`<br>`docs/references/kubernetes-apis.md` | covered |
 | `LIM-CRD-PROMPTS-FILTERS-ABSENT` | Historical boundary only | `docs/references/kubernetes-apis.md` (replacement behavior) | historical-only |
 | `LIM-KUBERNETES-RESOURCE-RECONCILIATION-INCOMPATIBLE` | Historical diagnosis where old installations can still expose it | `docs/how-to-guides/operations/troubleshoot.md` | covered |
-| `LIM-KUBERNETES-ARTIFACT-NAME-COLLISION` | Historical boundary only | `docs/how-to-guides/manage-resources-with-gitops.md` (replacement behavior) | historical-only |
+| `LIM-KUBERNETES-ARTIFACT-NAME-COLLISION` | Distinct CR names can share one remote ID | `docs/how-to-guides/manage-resources-with-gitops.md` | covered |
+| `LIM-GATEWAY-GROUP-STALE-MEMBERSHIP` | Group deletion after hybrid proxy removal | `docs/how-to-guides/deploy-hybrid-gateway.md` | covered |
 | `LIM-KUBERNETES-RESOURCES-CRD-MIGRATION` | Controllers upgrade procedure | `docs/how-to-guides/operations/upgrade-and-rotate.md` | covered |
 | `LIM-CRD-ARTIFACT-CLEANUP-INCOMPLETE` | Historical boundary only | `docs/how-to-guides/manage-resources-with-gitops.md` (replacement behavior) | historical-only |
 | `LIM-MCP-SKILLS-HOSTED-FILES` | Skills reference | `docs/references/skills-specification.md` | covered |
@@ -249,8 +257,9 @@ This inventory makes orphaned or accidentally removed pages visible. Paths are g
 | New how-to guides (3) | `docs/how-to-guides/use-code-mode.md`<br>`docs/how-to-guides/reference-mcp-app.md`<br>`docs/how-to-guides/run-on-apple-container.md` |
 | New runtime references (2) | `docs/references/environment-variables.md`<br>`docs/references/logging.md` |
 | New explanation (1) | `docs/explanations/code-mode.md` |
+| Event-driven APIs (2) | `docs/explanations/mcp-events.md`<br>`docs/how-to-guides/expose-kafka-events.md` |
 
-The original 52-page inventory above plus these six additions accounts for all 58 current pages. The agent-builder journey now includes progressive Tool discovery with Code Mode, its execution and security model, and MCP Apps references; operators can look up guardrails and enable temporary diagnostics from the new runtime references.
+Agent builders can now follow the Kafka guide from contract import to event delivery. Operators can use the Events explanation and runtime reference to distinguish broker retention from the Gateway's Resource buffer and webhook lease.
 
 ## Blog classification
 
@@ -269,6 +278,7 @@ Every blog file is `historical-only`, including posts that remain factually accu
 | `blog/reshapr-skills-over-mcp.mdx` | published snapshot | historical-only |
 | `blog/_draft-secure-mcp-deployment-with-reshapr.md` | draft snapshot | historical-only |
 | `blog/reshapr-on-apple-container.mdx` | published snapshot | historical-only |
+| `blog/building-mcp-with-avora-and-reshapr.mdx` | published snapshot | historical-only |
 
 ## Automated coverage
 

@@ -1,10 +1,10 @@
 # Product baseline
 
-**Baseline date:** 2026-11-20
+**Review date:** 2026-12-09 (1.3.0 release review)
 
-**Runtime:** reShapr `1.2.0`
+**Runtime:** [1.3.0](https://github.com/reshaprio/reshapr/releases/tag/1.3.0)
 
-**Scoped follow-up:** the local Web UI Quick Start was verified on reShapr `1.2.1`. This does not promote the broader documentation baseline or reverify the CLI or Helm workflows.
+The historical release replays below retain their original scope. Testing a source build does not verify a published release image.
 
 **Controllers:** `0.0.5`
 
@@ -16,10 +16,10 @@ This is the factual index used to review documentation claims. It is not a subst
 
 | Repository | Released ref | Released commit | Review ref | Review commit |
 |---|---|---|---|---|
-| `reshaprio/reshapr` | `1.2.0` | `d52533be85e97a2b796fa337849161b4085bb762` | release-tagged implementation and tests, npm and OCI artifacts | same commit |
-| `reshaprio/reshapr-controllers` | `0.0.5` | `a391342777b2732fdc39232d35f2d83310f0ee18` | ten CRDs, reconcilers and tests | same commit |
-| `reshaprio/reshapr-helm-charts` | `0.0.18` | `40f245be9d849b95f54a02bff4c1871f3788452f` | release tag and four published OCI charts | same commit |
-| `reshaprio/reshapr.io` | current corpus | `b6274420b42504c018258c10accb471b923c888e` | reviewed working tree | HEAD plus uncommitted changes |
+| `reshaprio/reshapr` | `1.3.0` | `1731570df7eb88c2813897c9aec1bb0f562611da` | release tag | same as released commit |
+| `reshaprio/reshapr-controllers` | `0.0.5` | `a391342777b2732fdc39232d35f2d83310f0ee18` | release for deployment; remote HEAD at review | `689dfb1ece096cb5cd87ca706c273a58cba0d1ff` |
+| `reshaprio/reshapr-helm-charts` | `0.0.18` | `40f245be9d849b95f54a02bff4c1871f3788452f` | published charts for deployment; remote HEAD at review | `73acecb3103ea46f3f75f97c4e27d4319df96b39` |
+| `reshaprio/reshapr.io` | authored corpus | `d64c55a76ced540f4444996800dc655c4bb5e7ab` | HEAD plus this documentation working tree | not a published snapshot |
 
 Release-update replay, 2026-11-19: the published npm CLI and runtime images were exercised in a disposable, loopback-only Compose project. The local Getting Started path covered login, server information, Open-Meteo import, Plan and Exposition creation, discovery, `tools/list`, and a live `tools/call`. The Web UI login route returned HTTP 200; browser login and the complete Web UI tutorial were not replayed. A Skills fixture was attached through the multipart public API and verified through discovery, `skills/list`, `skills/get`, and a supporting file read; `reshapr import` is not the attachment path. An inline Configuration Plan merge patch persisted `backendTimeout`. The four released charts rendered, all ten release CRD schemas were retrieved and checked, and the proxy image and observability manifests passed preflight. The controller chart packages nine CRDs, not `Skills`. These checks do not qualify hosted login, Podman, alternate TLS providers, a production upgrade, Kubernetes reconciliation, external monitoring, OIDC/OAuth, or key rotation. Public verification markers remain unchanged for partial replays.
 
@@ -27,7 +27,7 @@ Release-update review, 2026-10-21: Helm `0.0.16` removes the proxy's incomplete 
 
 Historical release-update review, 2026-10-19: the baseline used runtime `1.1.0`, controllers `0.0.4`, and corrected charts `0.0.15` at `c62e8e7e7af77bc008805c117341ae34da6a1fc5`. The Helm `0.0.15` tag was corrected during review; the earlier `bcefdeec15e0faf5119cb5a3e46dadff59e39769` artifact is superseded and must not be used as evidence for eight-CRD packaging. The corrected published controllers chart has digest `sha256:8dbdc4e089ea92a2b387e38b3eeb7f5c5ad54eef224a5e590ada40e83fc28c46`; `helm show crds` confirms all eight kinds and ConfigurationPlan `toolExposureMode`.
 
-The documentation working tree is dirty, and its commit does not include these edits. New `release_review` frontmatter identifies a source-contract review, not a live command replay. Existing `verification` dates and versions remain historical replay evidence; do not interpret them as verification of newly substituted release commands. Changed live procedures still require an isolated-environment replay before their verification markers can advance.
+For the current release, only `verification` is public. Rebuild and replay every journey, including unchanged and alternative procedures. A blocked or partial journey stays unbadged; the dated replay records below retain historical evidence, not current approvals.
 
 Preflight evidence recorded on 2026-10-19:
 
@@ -185,13 +185,14 @@ Historical OIDC artifact evidence from the previous 1.0.0 baseline (not evidence
 
 ## Capability registry
 
-Status totals for this baseline are 79 `released`, 5 `partial`, 7 `unsupported`, and 1 `removed`.
+AsyncAPI, MCP Events, webhook delivery and CLI Compose overlays are released in `1.3.0`.
 
 ### API transformation and Context Control
 
 | ID | Status | Capability | Owner and direct evidence | Limit IDs |
 |---|---|---|---|---|
 | `CAP-OPENAPI-3-IMPORT` | released | Import OpenAPI 3.x REST descriptions and generate MCP Tools. | `reshapr`: `OpenAPIImporter`, `OpenAPIMcpToolConverter` | `LIM-OPENAPI-2-UNSUPPORTED` |
+| `CAP-ASYNCAPI-IMPORT` | released | Import AsyncAPI 3.x JSON/YAML into an ASYNC Service. Selected receive operations publish through Tools. | `reshapr`: `AsyncAPIImporter`, `AsyncAPIMcpToolConverter`, `KafkaEventBrokerFactory` and importer/converter tests | `LIM-EVENTS-BROKER` |
 | `CAP-OPENAPI-2-IMPORT` | unsupported | Import Swagger or OpenAPI 2.x descriptions. | `reshapr`: no importer selected by `ArtifactImporterFactory` | `LIM-OPENAPI-2-UNSUPPORTED` |
 | `CAP-GRAPHQL-IMPORT` | released | Import GraphQL schemas and generate query and mutation Tools. | `reshapr`: `GraphQLImporter`, `GraphQLMcpToolConverter` | `LIM-GRAPHQL-METADATA-REQUIRED` |
 | `CAP-PROTOBUF-GRPC` | released | Import Protobuf 3 definitions and dispatch Tools to gRPC backends. | `reshapr`: `ProtobufImporter`, `GrpcMcpToolConverter`, `GrpcProxyService` | `LIM-PROTOBUF-DEPENDENCY-RESOLUTION` |
@@ -222,7 +223,9 @@ Status totals for this baseline are 79 `released`, 5 `partial`, 7 `unsupported`,
 | `CAP-MCP-APPS-REFERENCES` | released | Reference remotely hosted MCP App HTML through UI Resources and associate the UI with native Tools. | `reshapr` 1.1.0: `ReshaprResourcesMcpResourceBuilder`, `ReshaprCustomToolsMcpToolConverter`, tracked `dev/github-api-resources.yaml` and `dev/github-user-mcp-app/` | `LIM-MCP-APPS-HOST` |
 | `CAP-MCP-URL-ELICITATION` | released | Request backend credentials with protocol-specific URL elicitation. | `reshapr`: `ElicitationController`, `ElicitationStore` | `LIM-ELICITATION-IDENTITY-BOUND` |
 | `CAP-MCP-CACHE-HINTS` | released | Return `ttlMs` and `cacheScope` client cache hints. | `reshapr`: `ConfigurationPlan.CachePolicy`, `ModernProtocolDialect` | `LIM-CACHE-HINTS-MODERN-ONLY` |
-| `CAP-MCP-ADDITIONAL-SERVER-METHODS` | unsupported | Serve logging, subscriptions, roots, or sampling methods. | `reshapr`: absent from `McpController` dispatcher | `LIM-MCP-METHODS-UNSUPPORTED` |
+| `CAP-MCP-EVENTS` | released | Discover, poll or stream selected send channels; Resource clients can listen and read. | `reshapr`: `McpController`, `McpEventsHandler`, `EventHub`, `EventsEndpointTest` | `LIM-EVENTS-BROKER`, `LIM-EVENTS-RESUME` |
+| `CAP-MCP-EVENTS-WEBHOOK` | released | Authenticated clients can register, refresh and remove a signed callback. | `reshapr`: `WebhookSettings`, `WebhookDeliveryTest`, `WebhookSenderTest` | `LIM-EVENTS-WEBHOOK-LEASE` |
+| `CAP-MCP-ADDITIONAL-SERVER-METHODS` | unsupported | Serve logging, legacy resources/subscribe or resources/unsubscribe, roots, or sampling methods. | `reshapr`: absent from `McpController` dispatcher | `LIM-MCP-METHODS-UNSUPPORTED` |
 
 ### Control plane and governance
 
@@ -231,7 +234,7 @@ Status totals for this baseline are 79 `released`, 5 `partial`, 7 `unsupported`,
 | `CAP-SERVICE-VERSION-ADMINISTRATION` | released | Administer imported Services and coexisting versions. | `reshapr`: `ServiceResource`, `ServiceManagerService` | `LIM-SERVICE-NO-IMMUTABLE-ROLLBACK` |
 | `CAP-CONFIGURATION-PLANS` | released | Configure backend, timeout, operation and artifact selection, header propagation, audit, and MCP protection. | `reshapr`: `ConfigurationPlan`, REST resource, Web UI editor | none |
 | `CAP-EXPOSITIONS` | released | Bind a Service and Plan to a Gateway Group under a named MCP endpoint. | `reshapr`: `Exposition`, REST resource | none |
-| `CAP-GATEWAY-GROUPS` | released | Select dynamically registered Gateways through labels and Gateway Groups. | `reshapr`: `GatewayGroup`, `GatewayHealthServiceHandler` | none |
+| `CAP-GATEWAY-GROUPS` | released | Select dynamically registered Gateways through labels and Gateway Groups. | `reshapr`: `GatewayGroup`, `GatewayHealthServiceHandler` | `LIM-GATEWAY-GROUP-STALE-MEMBERSHIP` |
 | `CAP-LIVE-CONFIGURATION-PROPAGATION` | released | Stream created, updated, and deleted configuration to connected proxies. Proxies fail startup by default if initial registration or discovery fails. | `reshapr` 1.2.0: discovery stream, broadcaster, `ReshaprGatewayAppStartupTest` | `LIM-LIVE-CONFIG-NO-ZERO-DOWNTIME` |
 | `CAP-ORGANIZATION-TENANCY` | released | Isolate control-plane data by organization. | `reshapr`: `TenantAwareEntity`, tenant resolver | `LIM-TENANCY-APPLICATION-LEVEL` |
 | `CAP-USER-ORGANIZATION-MEMBERSHIP-ADMIN` | released | Administer users, organizations, owners, and memberships. | `reshapr`: admin REST resources and CLI commands | none |
@@ -274,6 +277,7 @@ Status totals for this baseline are 79 `released`, 5 `partial`, 7 `unsupported`,
 | `CAP-WEB-UI-ADMINISTRATION` | released | Manage the primary product and organization resources in the Web UI. | `reshapr`: Web UI application routes | none |
 | `CAP-WEB-UI-QUICK-START` | released | Complete the import-to-Exposition journey in the Web UI wizard. | `reshapr`: `QuickStartWizard.svelte` | `LIM-QUICK-START-DEFAULT-GATEWAY-GROUP` |
 | `CAP-LOCAL-DOCKER-RUNTIME` | released | Start, inspect, and stop a local release stack with Docker or Podman. The separate clustered Compose example initializes its shared JCEKS keystore. | `reshapr` 1.2.0: CLI run/status/stop commands and tagged Compose files | none |
+| `CAP-CLI-COMPOSE-OVERLAYS` | released | Merge repeatable local Compose files after release files and the optional UI addon; retain their order for lifecycle commands. | `reshapr`: CLI `commands/run.ts`, `apple-container.ts`, `run.test.ts` | none |
 | `CAP-LOCAL-APPLE-CONTAINER-RUNTIME` | released | Start, inspect, and stop a local release stack on macOS with apple/container (`reshapr run --engine apple`), without Compose. | `reshapr` 1.2.0 (reshaprio/reshapr#620, reshaprio/reshapr#642): `cli/src/utils/apple-container.ts`, `cli/src/utils/containers.ts`, `cli/src/commands/run.ts` | `LIM-APPLE-CONTAINER-COMPOSE-SUBSET` |
 
 ### Kubernetes and GitOps
@@ -281,7 +285,7 @@ Status totals for this baseline are 79 `released`, 5 `partial`, 7 `unsupported`,
 | ID | Status | Capability | Owner and direct evidence | Limit IDs |
 |---|---|---|---|---|
 | `CAP-KUBERNETES-SEVEN-CRDS` | released | Declare ten CRDs: Service, ConfigurationPlan, Exposition, GatewayGroup, SecretSource, CustomTools, Resources, Prompts, Skills, and ToolsOutputFilters. Stable ID retained from the seven-kind baseline. | `reshapr-controllers` 0.0.5: ten release CRDs | `LIM-KUBERNETES-RESOURCES-CRD-MIGRATION`, `LIM-HELM-CONTROLLERS-RELEASE-MISMATCH`; historical: `LIM-CRD-PROMPTS-FILTERS-ABSENT` |
-| `CAP-KUBERNETES-RECONCILIATION` | released | Reconcile all ten kinds; update Plans in place, including backend timeout and existing reShapr Secret selection. | `reshapr-controllers` 0.0.5: Plan and artifact reconciler implementations and tests | `LIM-HEADER-POLICY-REQUEST-ONLY`; historical: `LIM-KUBERNETES-RESOURCE-RECONCILIATION-INCOMPATIBLE`, `LIM-KUBERNETES-ARTIFACT-NAME-COLLISION` |
+| `CAP-KUBERNETES-RECONCILIATION` | released | Reconcile all ten kinds; update Plans in place, including backend timeout and existing reShapr Secret selection. | `reshapr-controllers` 0.0.5: Plan and artifact reconciler implementations and tests | `LIM-HEADER-POLICY-REQUEST-ONLY`; `LIM-KUBERNETES-ARTIFACT-NAME-COLLISION`; historical: `LIM-KUBERNETES-RESOURCE-RECONCILIATION-INCOMPATIBLE` |
 | `CAP-KUBERNETES-STATUS-REPORTING` | released | Report observed generation, remote IDs, states, and conditions in CR status. | `reshapr-controllers`: status classes | none |
 | `CAP-KUBERNETES-REMOTE-CLEANUP` | released | Delete corresponding remote resources, including attached artifacts, when supported CRs are removed. Artifact CRs can opt out with `keepOnDelete`. | `reshapr-controllers` 0.0.5: `BaseArtifactReconciler` cleanup and reconciler tests | historical: `LIM-CRD-ARTIFACT-CLEANUP-INCOMPLETE` |
 | `CAP-KUBERNETES-SECRET-SYNC` | released | Synchronize selected Kubernetes Secret values to control-plane Secrets. | `reshapr-controllers`: `SecretSourceReconciler` | `LIM-SECRET-SOURCE-RBAC` |
@@ -335,7 +339,10 @@ Limitations remain in this registry after resolution so historical claims stay t
 | `LIM-OUTPUT-FILTER-FAILS-OPEN` | active | reShapr 1.1.0 | A filter transformation failure returns the original response, so filtering is not a sensitive-data security boundary. | `CAP-TOOLS-OUTPUT-FILTERING` |
 | `LIM-TOON-OUTPUT-ONLY` | active | reShapr 1.1.0 | TOON is an output encoding, not an import format or MCP transport. | `CAP-TOON-OUTPUT` |
 | `LIM-MCP-NO-WEBSOCKET` | active | reShapr 1.1.0 | The product does not provide a WebSocket MCP transport. | `CAP-MCP-STREAMABLE-HTTP` |
-| `LIM-MCP-METHODS-UNSUPPORTED` | active | reShapr 1.1.0 | Logging, subscriptions, roots, and sampling are not dispatched as server methods. | `CAP-MCP-ADDITIONAL-SERVER-METHODS` |
+| `LIM-MCP-METHODS-UNSUPPORTED` | active | 1.3.0 | Logging, legacy Resource subscribe/unsubscribe, roots and sampling remain unavailable. Modern Event and Resource-listen methods are distinct. | `CAP-MCP-ADDITIONAL-SERVER-METHODS` |
+| `LIM-EVENTS-BROKER` | active | 1.3.0 | Kafka, JSON payloads, internal AsyncAPI references at the Gateway; no Avro, Schema Registry or Tools Output Filters on delivered events. | `CAP-ASYNCAPI-IMPORT`, `CAP-MCP-EVENTS` |
+| `LIM-EVENTS-RESUME` | active | 1.3.0 | Broker retention bounds cursor replay. Resource listen/read uses a bounded per-replica buffer, not a durable event log. | `CAP-MCP-EVENTS` |
+| `LIM-EVENTS-WEBHOOK-LEASE` | active | 1.3.0 | Renewable, expiring subscriptions live on one replica; callback receivers must tolerate duplicates. No anonymous or permanent webhook subscription. | `CAP-MCP-EVENTS-WEBHOOK` |
 | `LIM-ELICITATION-IDENTITY-BOUND` | active | reShapr 1.1.0 | Elicited credentials bind to a legacy MCP session or, in stateless mode, an authenticated OAuth user. | `CAP-MCP-URL-ELICITATION` |
 | `LIM-CACHE-HINTS-MODERN-ONLY` | active | reShapr 1.1.0 | Cache hints are emitted only in the MCP `2026-07-28` response dialect. | `CAP-MCP-CACHE-HINTS` |
 | `LIM-SERVICE-NO-IMMUTABLE-ROLLBACK` | active | reShapr 1.1.0 | Coexisting Service versions do not provide an immutable rollback mechanism. | `CAP-SERVICE-VERSION-ADMINISTRATION` |
@@ -366,7 +373,8 @@ Limitations remain in this registry after resolution so historical claims stay t
 | `LIM-HEADER-POLICY-REQUEST-ONLY` | active | reShapr 1.1.0 / controllers 0.0.4 | Request allow, deny, and rename rules are enforced for HTTP backends and gRPC call metadata; response rules are represented but reserved and not enforced. | `CAP-BACKEND-HEADER-POLICY`, `CAP-KUBERNETES-RECONCILIATION` |
 | `LIM-CRD-PROMPTS-FILTERS-ABSENT` | resolved | controllers 0.0.4 | Resolved in controllers `0.0.5`, which added ToolsOutputFilters after Prompts was added in `0.0.4`. | `CAP-MCP-PROMPTS`, `CAP-KUBERNETES-SEVEN-CRDS` |
 | `LIM-KUBERNETES-RESOURCE-RECONCILIATION-INCOMPATIBLE` | resolved | controllers 0.0.2 / reShapr 1.0.0-rc1; resolved in controllers 0.0.3 | Controllers `0.0.3` use the supported plural `Resources` artifact kind; a replayed Resources CR reached `READY` and its URI was returned by MCP `resources/list`. | `CAP-KUBERNETES-RECONCILIATION` |
-| `LIM-KUBERNETES-ARTIFACT-NAME-COLLISION` | resolved | controllers 0.0.4 / reShapr 1.1.0 | Resolved for distinct CR names in controllers `0.0.5`, which sends the CR name as the artifact name. | `CAP-KUBERNETES-RECONCILIATION` |
+| `LIM-KUBERNETES-ARTIFACT-NAME-COLLISION` | active | controllers 0.0.5 / reShapr 1.2.1 and `58e0499` | Even with distinct CR names, the runtime uses the shared uploaded filename `artifact.json`. Compare remote IDs before pruning; `READY` does not prove distinct ownership. | `CAP-KUBERNETES-RECONCILIATION` |
+| `LIM-GATEWAY-GROUP-STALE-MEMBERSHIP` | active | reShapr 1.2.1 | Removing the hybrid proxy and revoking its token did not clear its persisted membership. Deleting the group returned HTTP 500. | `CAP-GATEWAY-GROUPS` |
 | `LIM-KUBERNETES-RESOURCES-CRD-MIGRATION` | active | controllers 0.0.4 / charts 0.0.15 | Upgrading from the singular `Resource` CRD requires deleting and recreating `resources.reshapr.io` because Kubernetes makes `spec.names.kind` immutable; deleting the CRD also deletes its custom resources. | `CAP-KUBERNETES-SEVEN-CRDS`, `CAP-HELM-UPGRADE-FOUNDATIONS` |
 | `LIM-CRD-ARTIFACT-CLEANUP-INCOMPLETE` | resolved | controllers 0.0.4 | Resolved in controllers `0.0.5`: artifact CRs clean up their remote artifact by default, with an explicit `keepOnDelete` opt-out. | `CAP-KUBERNETES-REMOTE-CLEANUP` |
 | `LIM-MCP-SKILLS-HOSTED-FILES` | active | reShapr 1.2.0 | Gateway serves only declared remote skill files and the implicit SKILL.md, with file-count and size bounds. It does not execute them. | `CAP-MCP-SKILLS` |
@@ -383,7 +391,7 @@ Limitations remain in this registry after resolution so historical claims stay t
 | `LIM-HPA-PROXY-ONLY` | active | charts 0.0.15 | HPA is provided for the proxy only and scales from CPU and memory metrics. | `CAP-HELM-PROXY-HPA` |
 | `LIM-HELM-NETWORK-POLICY-PARTIAL` | active | charts 0.0.15; reviewed 0.0.16 | The optional policy isolates all proxy Pod ingress but allows only configured clustering ports from same-release peers. HTTP ingress and monitoring require additional allows on an enforcing CNI; runtime clustering ports also need qualification. It adds no egress policy. The production example disables this incomplete policy. | `CAP-HELM-NETWORK-POLICY` |
 | `LIM-HELM-CONTROLLERS-RELEASE-MISMATCH` | active | charts 0.0.18 / controllers 0.0.5 | The chart still defaults both controller image tags to `nightly`; pin them explicitly. The CRD packaging gap was resolved in `0.0.18`, which includes all ten CRDs. | `CAP-HELM-FOUR-OCI-CHARTS`, `CAP-HELM-CONTROLLER-TOGGLES`, `CAP-KUBERNETES-SEVEN-CRDS` |
-| `LIM-SERVICEMONITOR-PROXY-ONLY` | active | charts 0.0.15 | ServiceMonitor support is optional and limited to proxy metrics. | `CAP-HELM-PROMETHEUS-SCRAPING` |
+| `LIM-SERVICEMONITOR-PROXY-ONLY` | active | charts 0.0.18 | The optional ServiceMonitor covers proxy metrics only. Its endpoint selects `http`, but the Service port is `http2`; select the actual port and check that Prometheus scrapes the targets. | `CAP-HELM-PROMETHEUS-SCRAPING` |
 | `LIM-PRODUCTION-PROFILES-NOT-CERTIFICATION` | active | charts 0.0.15 | Production values are starting profiles, not environment-specific sizing or security certification. | `CAP-HELM-ENVIRONMENT-PROFILES` |
 | `LIM-UPGRADE-ROLLBACK-MANUAL` | active | reShapr 1.1.0 / charts 0.0.15 | Generic migration hooks, automated rollback, and general credential rotation are not provided. | `CAP-HELM-UPGRADE-FOUNDATIONS` |
 | `LIM-HELM-CRDS-RETAINED` | active | charts 0.0.15 | Helm retains CRDs on uninstall; manually deleting a CRD also deletes its custom resources. | `CAP-HELM-UPGRADE-FOUNDATIONS` |
@@ -393,6 +401,9 @@ Limitations remain in this registry after resolution so historical claims stay t
 
 | Date | Baseline | Change |
 |---|---|---|
+| 2026-12-09 | Published 1.3.0 replay | [Full corpus disposition](replay/2026-12-09-corpus.md): 54/61 verified, including 26/31 tutorials and how-tos. Seven exclusions remain; the single public badge records only actual verification. |
+| 2026-12-09 | reShapr 1.3.0 | Compared the release tag with the reviewed source: only the OIDC redirect fix, its regression test and CI invocation, and release version metadata changed. Published docs now reference the tag; dated replay records retain their original evidence. |
+| 2026-12-08 | 1.3 preparation at `58e0499`; not a release | Registered AsyncAPI, Events, signed webhooks and CLI overlays as `main-only`. The service-account CLI and persisted login TLS setting already shipped in 1.2.1. See the [candidate corpus review](replay/2026-12-08-corpus.md) for proof, adaptations and release gates. |
 | 2026-11-23 | reShapr 1.2.1 (historical verification replay) | Advanced scripted Tool, CLI CI/CD and organization quota verification; recorded partial membership, CLI and MCP checks and platform preflights without advancing incomplete page badges. |
 | 2026-11-20 | reShapr 1.2.1 (Web UI follow-up only) | Replayed the Quick Start in local Docker Compose, confirmed the HTTP URL import fix and published MCP endpoint, and advanced only that tutorial's verification. |
 | 2026-11-19 | reShapr 1.2.0 | Promoted `CAP-LOCAL-APPLE-CONTAINER-RUNTIME` to `released` and set `LIM-APPLE-CONTAINER-COMPOSE-SUBSET` to 1.2.0 after reshaprio/reshapr#620 and reshaprio/reshapr#642 shipped in the 1.2.0 tag, with the `run-on-apple-container` how-to. Replayed on 1.2.0 with apple/container 1.7.1 on macOS 27.2.1: `run --engine apple --ui` (about 47 s including image pulls), `status`, `login`, import, MCP `tools/call`, the "Containers already exist" guard and `stop`, after which no `reshapr-*` containers remained. Interrupted start (1.2.0 source and a live run): the apple engine leaves the containers and `reshapr stop` finds nothing; not reproduced on Docker, where a re-run is idempotent. Also replayed: engine auto-detection with Docker and Podman off the `PATH` (`Detected container engine: apple`) and a start without `--ui`. The page `verification` is advanced to 1.2.0. |

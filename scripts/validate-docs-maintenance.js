@@ -2,6 +2,8 @@
 
 const fs = require('fs');
 const path = require('path');
+const matter = require('gray-matter');
+const releases = require('./docs-release');
 
 const ROOT = path.resolve(__dirname, '..');
 const MAINTENANCE_DIR = path.join(ROOT, 'docs-maintenance');
@@ -96,6 +98,27 @@ function validateRelativeLinks(relativePath) {
 
 const baseline = fs.readFileSync(BASELINE_PATH, 'utf8');
 const matrix = fs.readFileSync(MATRIX_PATH, 'utf8');
+const ownerTags = {
+  reshapr: releases.runtime,
+  'reshapr-controllers': releases.controllers,
+  'reshapr-helm-charts': releases.charts,
+};
+for (const page of walk(path.join(ROOT, 'docs'), new Set(['.md', '.mdx']))) {
+  const {data, content} = matter.read(page);
+  const name = path.relative(ROOT, page);
+  if (process.argv.includes('--require-verified') && !data.verification) {
+    errors.push(`${name}: verification of ${releases.runtime} is incomplete`);
+  }
+  if ('release_review' in data || (data.verification && data.verification.version !== releases.runtime)) {
+    errors.push(`${name}: use only verification for ${releases.runtime}, or omit it if the replay is incomplete`);
+  }
+  for (const match of content.matchAll(/github\.com\/reshaprio\/(reshapr(?:-controllers|-helm-charts)?)\/(?:blob|tree|releases\/tag)\/([^/)\s#]+)/g)) {
+    if (match[2] !== ownerTags[match[1]]) errors.push(`${name}: stale ${match[1]} link: ${match[0]}`);
+  }
+  for (const match of content.matchAll(/(?:@reshapr\/reshapr-cli@|--release\s+|reshapr-(?:ctrl|proxy|ui):|docker-compose-(?:ui-addon-)?)(\d+\.\d+\.\d+)/g)) {
+    if (match[1] !== releases.runtime) errors.push(`${name}: stale runtime pin: ${match[0]}`);
+  }
+}
 const capabilityRegistry = section(baseline, '## Capability registry', '## Limitation registry');
 const limitationRegistry = section(baseline, '## Limitation registry', '## Change log');
 const capabilityCoverage = section(matrix, '## Capability coverage', '## Limitation coverage');

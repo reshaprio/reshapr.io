@@ -1,9 +1,9 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Define MCP Resources to share contextual data — files, schemas, or application-specific information — with LLMs.
-release_review:
-  runtime: 1.2.0
-  date: 2026-11-20
-  scope: release-tagged Resources schema and Gateway remoteSecret behavior; no live credential replay
 ---
 
 # Resources
@@ -18,6 +18,8 @@ For a Resource or Resource template fetched over HTTP(S), `remoteSecret` names a
 
 ## Context Resources
 
+reShapr 1.3.0 also exposes `events://` Resources from AsyncAPI channels. They are generated from the main Service contract, not defined in a supplemental Resources artifact. See [MCP Events](../explanations/mcp-events.md) for the listen/read sequence and its replay limits.
+
 As explained in **[Why reShapr?](../overview/why-reshapr.md)**, reShapr can create secure MCP servers in seconds without coding, just by importing your API’s existing artifacts - like **[OpenAPI 3.x](https://www.openapis.org/)** specs, **[GraphQL](https://graphql.org/)** schemas, and **[gRPC/Protobuf](https://grpc.io/)** definitions. These artifacts are directly used to produce **[MCP Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)** that are at the core of the Model Context Protocol. Another interesting aspect of MCP is that it may be composed of **[Resources](https://modelcontextprotocol.io/specification/2026-07-28/server/resources)**. Resources allow servers to share data that provides context to LLM, such as files, database schemas, or application-specific information.
 
 The key difference with tools is intent and usage pattern:
@@ -28,7 +30,7 @@ The key difference with tools is intent and usage pattern:
 reShapr provides **an easy way to design and specify your Resources using a simple YAML description,** called the `Resources` specification. If you want to provide such resources to your reShapr-powered MCP endpoint, you’ll need to write this simple file and `attach` it to your existing Service. Let’s see a simple example of such a file:
 
 :::note
-Controllers `0.0.4` can also create this artifact from a Kubernetes **[`Resources` custom resource](https://github.com/reshaprio/reshapr-controllers/blob/0.0.5/documentation/resources-cr.md)** using the same `apiVersion` and plural `kind`.
+Controllers `0.0.5` can also create this artifact from a Kubernetes **[`Resources` custom resource](https://github.com/reshaprio/reshapr-controllers/blob/0.0.5/documentation/resources-cr.md)** using the same `apiVersion` and plural `kind`.
 :::
 
 ```yaml
@@ -94,7 +96,7 @@ resourceTemplates:
 A `resourceTemplate` follows these rules:
 
 - The template identifier **must** contain a parameter delimited with curly braces, here `{path}`
-- It has the same basic properties as a `resource` except for the `mimeType` property that doesn’t make sense here, as we represent many resources
+- As with a static Resource, `mimeType` can describe the expected content of a matching Resource.
 - A template **must not** have `text` or `blob` to define its content. Because it represents a collection of resources, the discovery and fetching of content will be dynamic!
 
 To fetch its resource content, a `resourceTemplate` **will reuse [the backend endpoint URL](../explanations/configuration-and-exposition.md) coming from the MCP Server Configuration Plan!**

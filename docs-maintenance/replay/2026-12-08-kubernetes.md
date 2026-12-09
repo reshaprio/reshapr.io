@@ -53,3 +53,21 @@ For GitOps, serve a read-only smart HTTP Git remote in the disposable cluster, p
 - The Kubernetes production documentation regression and `git diff --check` passed. A build from an integrated copy of the authored site passed machine-content validation (72 generated pages, 131 negotiable routes). Its maintenance audit and the working-tree audit passed (98 capabilities, 69 limitations at execution time).
 - `release_review` distinguishes this evidence from complete public verification. Existing full-page verification markers were retained; this replay substituted fixture infrastructure and did not verify every production environment or failure path.
 - The standalone proxies and their temporary port-forwards were stopped, the optional embedded release uninstalled, and Minikube reported removal of the entire `reshapr-doc-385682` profile. Only the four fixture-specific local candidate image tags were deleted; published image caches and other users' resources were left alone.
+
+## Follow-up: first GitOps endpoint — published release, restricted operator
+
+**Passed; the tutorial's remaining organization-scope gap is closed.** A separate new Minikube profile (`reshapr-qual-1348`, Kubernetes `1.33.1`, private kubeconfig, `--keep-context`) ran fresh PostgreSQL and published control-plane/proxy images `1.2.1`. No existing cluster, CLI login, operator identity, wildcard grant or candidate binary was reused.
+
+1. Authenticated the published npm CLI `@reshapr/reshapr-cli@1.2.1` against the fresh control plane over trusted fixture HTTPS. Both CLI `--version` and runtime `info` reported `1.2.1`. **Before** installing the controllers, ran `reshapr admin --server "$SERVER" service-account create reshapr-system-operator --k8s-subject reshapr-system:reshapr-controllers-operator --allowed-organizations '["reshapr"]' --validity-days 90`. Asserted the create response and an independent `service-account list --output json` readback: exactly one account, exact subject, exactly `["reshapr"]`, expiry `2027-03-08T12:50:28.242Z`.
+2. Installed OCI `reshapr-controllers:0.0.18` (`sha256:fff7ca72e1c84077eff0e8cf166c71a2d09f60f6725496ed5793b69cb47a6b6c`) as `reshapr-controllers` in `reshapr-system`, with `operator.image.tag=0.0.5` and `admissionController.enabled=false`. Confirmed operator rollout, no admission Deployment, ten CRDs, and Pod-template subject `system:serviceaccount:reshapr-system:reshapr-controllers-operator`, bound by `reshapr-controllers-operator` and `reshapr-controllers-operator-secret-reader`. Its projected token audience was `https://app.reshapr.io`.
+3. Downloaded the three tutorial manifests, compared them byte-for-byte with controllers tag `0.0.5`, committed and pushed them to a private fixture Git remote (`ef4d434041ee12ef5c8c14ea1156ee119cbcec1a`). Applied the committed directory unchanged to `default`. All three carried `reshapr.io/instance: reshapr-control-plane-ctrl.reshapr-system` and `reshapr.io/organization: reshapr`. The Exposition selected `Default Gateway Group`. Transient dependency `IN_PROGRESS` states cleared on normal retries without a credential change:
+
+   | Kind / name | Status | Generation / observed |
+   |---|---|---|
+   | Service `open-meteo-api` | READY | 1 / 1 |
+   | ConfigurationPlan `open-meteo-gitops-configurationplan` | READY | 1 / 1 |
+   | Exposition `open-meteo-gitops-exposition` | READY | 1 / 1 |
+
+4. Forwarded `service/reshapr-proxy` in `reshapr-proxies` on an isolated loopback port. At `/mcp/<status.expositionId>`, the tutorial's exact `server/discover` envelope returned HTTP 200, protocol `2026-07-28`, and `prompts`, `resources`, `tools`. `tools/list` contained `get_v1_forecast`; `tools/call` returned a real Open-Meteo response for Paris (observed example: `2026-12-08T13:45`, `1.8 °C`, `interval: 900`). Assertions checked the JSON-RPC result and numeric weather data, not just HTTP status.
+
+This follow-up used the tutorial's direct-apply branch. The separate Flux Git fetch/sync/prune branch was executed on the same published versions earlier in this report; it was not rerun under the restricted grant. No procedural correction was necessary. The port-forward exited; the private profile, credentials, PVC, CLI state, Git remote and scratch directory were removed. The profile's Docker container was confirmed absent.

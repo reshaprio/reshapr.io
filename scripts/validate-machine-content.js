@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const {load} = require('cheerio');
 const {
   BUILD_DIR,
   MACHINE_DIRECTIVE,
@@ -95,6 +96,7 @@ const expectedGenerated = generatedSources.map(source => ({
   source: path.relative(ROOT, source.sourcePath),
   output: sourceOutputPath(source.sourcePath, source.frontMatter),
   verification: verificationDirective(source.frontMatter.verification),
+  badge: source.frontMatter.verification,
 }));
 
 for (const item of expectedGenerated) {
@@ -103,13 +105,20 @@ for (const item of expectedGenerated) {
     continue;
   }
 
-  if (item.verification) {
-    const generatedMarkdown = fs.readFileSync(path.join(BUILD_DIR, item.output), 'utf8');
-    const occurrences = generatedMarkdown.split(item.verification).length - 1;
-    if (occurrences !== 1) {
-      errors.push(
-        `Expected one verification marker in /${item.output}, found ${occurrences}.`,
-      );
+  const generatedMarkdown = fs.readFileSync(path.join(BUILD_DIR, item.output), 'utf8');
+  const markers = generatedMarkdown.match(/^> Verified with .+$/gm) ?? [];
+  if (markers.length !== (item.verification ? 1 : 0) || (item.verification && markers[0] !== item.verification)) {
+    errors.push(`Incorrect Markdown verification for ${item.source}`);
+  }
+  if (item.source.startsWith('docs/')) {
+    const html = path.join(BUILD_DIR, item.output.replace(/(?:\/index)?\.md$/, ''), 'index.html');
+    const badge = load(fs.readFileSync(html, 'utf8'))('aside[aria-label="Documentation verification"]');
+    if (badge.length !== (item.badge ? 1 : 0) || (item.badge && (
+      badge.find('strong').text() !== 'Verified'
+      || badge.find('span').text().trim() !== `${item.badge.product} ${item.badge.version}`
+      || badge.find('time').attr('datetime') !== new Date(item.badge.date).toISOString().slice(0, 10)
+    ))) {
+      errors.push(`Incorrect rendered verification badge for ${item.source}`);
     }
   }
 }

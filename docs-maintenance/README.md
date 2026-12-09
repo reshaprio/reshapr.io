@@ -35,6 +35,8 @@ Allowed coverage statuses are `covered`, `partial`, `missing`, `not-documentable
 
 ## Maintenance rule
 
+For a release update, follow the [whole-corpus verification procedure](update-playbook.md#9-edit-and-verify-authored-content): rebuild each journey's environment, including its alternatives, and record its observed result. A previous release, reused database, or source-only review cannot certify a live procedure.
+
 Every released or partial capability must have a row in both the baseline and coverage matrix. Every active limitation must identify affected capabilities and its required public mentions. Unsupported behavior is normally `not-documentable`: document the boundary where it prevents a likely misunderstanding, but do not create feature-oriented content for it.
 
 Blog posts are dated editorial snapshots. They can be corrected when a factual statement was already false on publication, but they never provide normative capability coverage and are always classified `historical-only` here.

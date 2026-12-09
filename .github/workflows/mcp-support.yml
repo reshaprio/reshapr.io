@@ -15,13 +15,6 @@ jobs:
       - name: Check out documentation
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Check out reShapr 1.1.0
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: reshaprio/reshapr
-          ref: 1.1.0
-          path: owner/reshapr
-
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -30,6 +23,17 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Read the reviewed runtime revision
+        id: matrix
+        run: node -e "console.log('ref=' + require('./scripts/docs-release').runtime)" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the runtime used by the matrix
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reshaprio/reshapr
+          ref: ${{ steps.matrix.outputs.ref }}
+          path: owner/reshapr
 
       - name: Verify MCP support matrix
         env:

@@ -1,13 +1,9 @@
 ---
-description: Authenticate reShapr proxy calls to backend APIs with stored, locally resolved, or elicited credentials.
 verification:
   product: reShapr
-  version: 1.0.0
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.1
-  date: 2026-11-23
-  scope: live Compose bearer environment reference, missing and rejected credentials, and restoration; elicitation not replayed
+  version: 1.3.0
+  date: 2026-12-09
+description: Authenticate reShapr proxy calls to backend APIs with stored, locally resolved, or elicited credentials.
 ---
 
 # Authenticate Backend Calls and Use Elicitation
@@ -24,7 +20,7 @@ See [token elicitation with GitHub GraphQL](https://youtu.be/y38__Uj5gWo), [OAut
 
 You need:
 
-- the reShapr `1.2.0` CLI, authenticated with `reshapr login`;
+- the reShapr CLI, authenticated with `reshapr login`;
 - an imported Service for a protected test backend;
 - a Gateway Group and a proxy instance whose runtime configuration you control;
 - a read-only backend operation and its expected successful response;
@@ -51,7 +47,7 @@ export GATEWAY_GROUP_ID='<gateway-group-id>'
 | REST, GraphQL, or gRPC with OAuth Client Credentials | `authMethod: OAUTH2_CLIENT_CREDENTIALS` and an OAuth client configuration | Obtains and caches a machine-to-machine access token |
 | REST, GraphQL, or gRPC with elicitation | `useElicitation` and a header or OAuth client configuration | Requests a credential for the current MCP session or authenticated user |
 
-In release `1.1.0`, username/password is not applied as gRPC Basic authentication, and `certPem` is not used by the HTTP proxy. The certificate field configures gRPC server trust; it is not a client certificate.
+Username/password is not applied as gRPC Basic authentication, and `certPem` is not used by the HTTP proxy. The certificate field configures gRPC server trust; it is not a client certificate.
 
 ## Create a locally resolved Secret
 
@@ -85,7 +81,7 @@ For a backend API key carried by a custom header, add `--tokenHeader '<header-na
 --password '${env:BACKEND_PASSWORD}'
 ```
 
-The proxy resolves each placeholder when preparing a backend call. Release `1.1.0` provides the `env` scheme; an unknown scheme or missing value fails the call.
+The proxy resolves each placeholder when preparing a backend call. The proxy provides the `env` scheme; an unknown scheme or missing value fails the call.
 
 ### Make the value available to the proxy
 
@@ -125,7 +121,7 @@ export EXPOSITION_ID="$(
     --gateway-group "${GATEWAY_GROUP_ID}" \
     --name backend-auth-check \
     --output json \
-    | jq -er '.id'
+    | jq -er '.exposition.id'
 )"
 
 reshapr expo get "${EXPOSITION_ID}"
@@ -260,7 +256,7 @@ The proxy authenticates a read-only backend call with a locally resolved credent
 
 ## Limits
 
-- Release `1.1.0` provides only the `env` local-reference scheme. It does not integrate directly with a general external secret-provider API.
+- The proxy provides only the `env` local-reference scheme. It does not integrate directly with a general external secret-provider API.
 - Client Credentials is a shared machine identity, not user delegation. Refresh tokens returned by an Authorization Server are ignored; the proxy requests a new access token when needed.
 - Environment-variable rotation requires the workload platform to make the new value visible. Docker and Kubernetes environment variables require container or pod replacement.
 - HTTP Basic credentials are not applied to gRPC calls. Custom CA certificates are applied to gRPC TLS, not HTTP backends, and are not client certificates.

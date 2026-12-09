@@ -1,15 +1,14 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Enable Code Mode to let an MCP client discover API operations progressively and execute bounded JavaScript in the proxy.
-release_review:
-  runtime: 1.2.0
-  controllers: 0.0.5
-  date: 2026-11-20
-  scope: release-tagged Code Mode Tool definitions and ConfigurationPlan schema; no complete procedure replay
 ---
 
 # Use Code Mode
 
-Use Code Mode in reShapr **1.2.0** when an agent needs to search a large API, chain calls, or reduce results before returning them to the model. Instead of loading every Tool definition, the client discovers just the operations it needs and submits JavaScript to the proxy.
+Use Code Mode in reShapr when an agent needs to search a large API, chain calls, or reduce results before returning them to the model. Instead of loading every Tool definition, the client discovers just the operations it needs and submits JavaScript to the proxy.
 
 This follows the code-execution-with-MCP pattern described by [Cloudflare](https://blog.cloudflare.com/code-mode/) and [Anthropic](https://www.anthropic.com/engineering/code-execution-with-mcp): present Tools as a code API, compose calls in code, and process intermediate results before returning an answer to the model. In reShapr, execution is **server-side in the proxy**; the client uses the Exposition's MCP Tools rather than installing an agent-side execution SDK or enabling a provider-specific code execution API.
 
@@ -19,7 +18,7 @@ For the discovery and execution flows, sandbox security model, and guardrail bou
 
 ## Prerequisites
 
-- A control plane and proxy running reShapr `1.2.0`.
+- A control plane and proxy with Code Mode support.
 - An existing Service, Configuration Plan, and Exposition, with a working read-only Tool call.
 - Permission to edit the Plan and an MCP client that can call Tools and generate JavaScript.
 - For GitOps configuration, controllers `0.0.5` and the matching ConfigurationPlan CRD installed explicitly. Helm does not upgrade existing CRDs.
@@ -66,7 +65,7 @@ Submit the body of a function ending in `return`. Replace the example Tool name 
 {
   "name": "execute_code",
   "arguments": {
-    "code": "const result = api.get_v1_forecast({latitude: 45.76, longitude: 4.84, current: 'temperature_2m'}); if (!result.ok) rs.fail('Forecast failed', result.error); return {temperature: result.content.current.temperature_2m};"
+    "code": "const result = api.get_v1_forecast({latitude: '45.76', longitude: '4.84', current: ['temperature_2m']}); if (!result.ok) rs.fail('Forecast failed', result.error); return {temperature: result.content.current.temperature_2m};"
   }
 }
 ```
@@ -106,6 +105,6 @@ These references explain the design pattern, not the reShapr contract. Their exa
 
 ## Source contracts
 
-- [Code Mode Tool definitions, reShapr 1.2.0](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/mcp/code/CodeModeTools.java)
-- [Execution and selected surface](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/mcp/code/CodeModeExecutor.java)
+- [Code Mode Tool definitions](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/code/CodeModeTools.java)
+- [Execution and selected surface](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/code/CodeModeExecutor.java)
 - [ConfigurationPlan reference, controllers 0.0.5](https://github.com/reshaprio/reshapr-controllers/blob/0.0.5/documentation/configurationplan-cr.md)

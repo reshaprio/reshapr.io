@@ -1,18 +1,14 @@
 ---
-description: Verified matrix of MCP protocol versions, state modes, server methods, elicitation behavior, and response dialects supported by reShapr.
 verification:
   product: reShapr
-  version: 1.0.0
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.1
-  date: 2026-11-23
-  scope: release-tagged version and dispatcher checks, live initialization and Tool listing on all four historical versions, and stateless Tool calls; not a complete live matrix
+  version: 1.3.0
+  date: 2026-12-09
+description: Verified matrix of MCP protocol versions, state modes, server methods, elicitation behavior, and response dialects supported by reShapr.
 ---
 
 # MCP Support Matrix
 
-This reference records the MCP server behavior implemented by the reShapr `1.2.1` Gateway. It distinguishes protocol vocabulary declared in code from methods that the server dispatcher actually handles.
+This reference covers the Gateway at [reShapr 1.3.0](https://github.com/reshaprio/reshapr/releases/tag/1.3.0).
 
 For the reasoning behind the two modes, see **[MCP Compatibility: Session and Stateless Modes](../explanations/mcp-compatibility.md)**. For executable requests, see **[Test an MCP Endpoint](../how-to-guides/test-mcp-endpoint.md)**.
 
@@ -35,7 +31,7 @@ For the reasoning behind the two modes, see **[MCP Compatibility: Session and St
 | Lifecycle | `initialize` | Yes | Removed | Negotiates a historical version and creates a session. Modern requests receive HTTP `404` and JSON-RPC `-32601`. |
 | Discovery | `server/discover` | Not the session entry point | Yes | Returns server information, capabilities, and supported versions for stateless clients. |
 | Tools | `tools/list` | Yes | Yes | Lists operations selected by the Configuration Plan. |
-| Tools | `tools/call` | Yes | Yes | Dispatches REST, GraphQL, gRPC, or Custom Tool execution. |
+| Tools | `tools/call` | Yes | Yes | Executes selected Tools, including publishing to Kafka for an AsyncAPI `receive` operation. |
 | Prompts | `prompts/list` | Yes | Yes | Lists selected Prompt Artifacts. |
 | Prompts | `prompts/get` | Yes | Yes | Resolves a Prompt and its declared arguments. |
 | Resources | `resources/list` | Yes | Yes | Lists selected static and templated Resources. |
@@ -44,8 +40,14 @@ For the reasoning behind the two modes, see **[MCP Compatibility: Session and St
 | Skills extension | `skills/list` | Yes | Yes | Lists exposed Skills when a Skills artifact is selected. |
 | Skills extension | `skills/get` | Yes | Yes | Returns the manifest for an exposed Skill URI. |
 | Skills extension | `resources/directory/read` | Yes | Yes | Lists children of an exposed Skill directory URI. |
+| Events extension | `events/list` | No | Yes | Lists exposed event types and their delivery modes on an `ASYNC` Exposition. |
+| Events extension | `events/poll` | No | Yes | Reads a bounded batch; retain the returned cursor, including for an empty batch. |
+| Events extension | `events/stream` | No | Yes | Opens a server-sent event stream for one event type. |
+| Events extension | `events/subscribe` | No | Yes | Registers or refreshes an authenticated, time-limited webhook when webhook delivery is enabled. |
+| Events extension | `events/unsubscribe` | No | Yes | Removes the caller's webhook subscription. |
+| Resource updates | `subscriptions/listen` | No | Yes | On an `ASYNC` Exposition, listen for updated Resource URIs over SSE; fetch the data with `resources/read`. |
 
-The three extension methods require exposed [Skills](./skills-specification.md). Notifications sent by a client and requests sent by the server are not additional server endpoints in this table.
+The three Skills methods require exposed [Skills](./skills-specification.md). For an event-driven Service, check `server/discover` for `io.modelcontextprotocol/events`, then inspect `delivery` in `events/list`. See [MCP Events](../explanations/mcp-events.md) for cursors, delivery guarantees and the Resource alternative. Notifications are not additional request methods.
 
 ## Declared but unavailable server methods
 
@@ -53,8 +55,8 @@ The three extension methods require exposed [Skills](./skills-specification.md).
 |---|---:|---:|---|
 | `ping` | Not dispatched | Removed | Declared lifecycle method, not an implemented reShapr server method. |
 | `logging/setLevel` | Not dispatched | Removed | Removed from the modern revision and not dispatched for historical sessions. |
-| `resources/subscribe` | Not dispatched | Removed | Resource subscriptions are not implemented. |
-| `resources/unsubscribe` | Not dispatched | Removed | Resource subscriptions are not implemented. |
+| `resources/subscribe` | Not dispatched | Removed | Not an alias for `subscriptions/listen`. |
+| `resources/unsubscribe` | Not dispatched | Removed | Not an alias for `events/unsubscribe`. |
 | `roots/list` | Not dispatched | Not dispatched | A schema constant does not establish server support. |
 | `sampling/createMessage` | Not dispatched | Not dispatched | Sampling is not exposed as a reShapr server capability. |
 | Completion | Not dispatched | Not dispatched | An unimplemented surviving modern method returns in-band JSON-RPC `-32601`. |
@@ -63,7 +65,7 @@ For a method removed by the `2026-07-28` revision, the Gateway returns HTTP `404
 
 ## Modern request contract
 
-| Element | Source of truth | Validation in `1.2.1` |
+| Element | Source of truth | Gateway validation |
 |---|---|---|
 | Protocol version | `params._meta["io.modelcontextprotocol/protocolVersion"]` | Must name one of the five supported versions when the modern envelope is present. |
 | `MCP-Protocol-Version` | Mirrors the protocol metadata | If present, it must equal the version in the request body. Non-handshake stateless calls require it to select stateless mode. |
@@ -98,14 +100,11 @@ The matrix applies to MCP over Streamable HTTP on all three reShapr endpoint for
 - the organization and Exposition-name endpoint;
 - the historical organization, Service, and version endpoint.
 
-The historical Service endpoint can advertise the deterministic Exposition endpoint through `X-Reshapr-Preferred-Endpoint`. reShapr `1.2.1` does not expose an MCP WebSocket transport.
+The historical Service endpoint can advertise the deterministic Exposition endpoint through `X-Reshapr-Preferred-Endpoint`. SSE delivery uses HTTP, not WebSocket.
 
 ## Verification sources
 
-- **[McpSchema](https://github.com/reshaprio/reshapr/blob/1.2.1/proxy/src/main/java/io/reshapr/proxy/mcp/McpSchema.java)** declares the supported versions, headers, protocol metadata key, and method vocabulary.
-- **[McpController](https://github.com/reshaprio/reshapr/blob/1.2.1/proxy/src/main/java/io/reshapr/proxy/mcp/McpController.java)** owns endpoint routing, request validation, lifecycle handling, and the method dispatcher.
-- **[LegacyProtocolDialect](https://github.com/reshaprio/reshapr/blob/1.2.1/proxy/src/main/java/io/reshapr/proxy/mcp/LegacyProtocolDialect.java)** and **[ModernProtocolDialect](https://github.com/reshaprio/reshapr/blob/1.2.1/proxy/src/main/java/io/reshapr/proxy/mcp/ModernProtocolDialect.java)** define version-specific result shapes.
-- **[McpProtocolVersionRoutingTest](https://github.com/reshaprio/reshapr/blob/1.2.1/proxy/src/test/java/io/reshapr/proxy/mcp/McpProtocolVersionRoutingTest.java)** verifies session/stateless routing, modern headers, unsupported versions, removed methods, and unimplemented methods.
+- **[McpSchema](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/McpSchema.java)** and **[McpEventsSchema](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/events/McpEventsSchema.java)** declare the wire vocabulary.
+- **[McpController](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/McpController.java)** dispatches both unary and streaming requests.
+- **[LegacyProtocolDialect](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/LegacyProtocolDialect.java)** and **[ModernProtocolDialect](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/ModernProtocolDialect.java)** define version-specific result shapes.
 - The **[official MCP specification](https://modelcontextprotocol.io/specification/)** owns the protocol semantics beyond reShapr's implementation boundary.
-
-The `1.1.0` matrix is based on the release-tagged sources above. On 2026-10-20, live replay confirmed stateless discovery, Tool calls, Prompt and Resource lists, and session-based initialization and Tool listing. Other version/method combinations were not all replayed live. Recheck the owner code and tests before changing a version, mode, or method classification.

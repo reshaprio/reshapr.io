@@ -1,4 +1,8 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Compare reShapr deployment models by network flow, data location, trust boundary, and operational responsibility.
 ---
 

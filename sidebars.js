@@ -175,6 +175,11 @@ const sidebars = {
             },
             {
               type: 'doc',
+              id: 'how-to-guides/expose-kafka-events',
+              label: 'Expose Kafka events',
+            },
+            {
+              type: 'doc',
               id: 'how-to-guides/audit-mcp-endpoint',
               label: 'Audit MCP endpoint calls',
             },
@@ -388,6 +393,11 @@ const sidebars = {
               type: 'doc',
               id: 'explanations/code-mode',
               label: 'Code Mode: Flows and Security',
+            },
+            {
+              type: 'doc',
+              id: 'explanations/mcp-events',
+              label: 'MCP Events',
             },
             {
               type: 'doc',

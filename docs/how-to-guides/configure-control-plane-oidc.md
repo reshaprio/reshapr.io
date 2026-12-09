@@ -1,14 +1,9 @@
 ---
-description: Connect the reShapr control plane to an external OpenID Connect provider for federated Web UI and CLI user authentication.
 verification:
   product: reShapr
-  version: 1.0.0 / Helm charts 0.0.14
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.1
-  charts: 0.0.18
-  date: 2026-11-23
-  scope: live CLI login, group guard, and fixed organization with Keycloak; cross-origin Web UI sign-in failed on loopback HTTP
+  version: 1.3.0
+  date: 2026-12-09
+description: Connect the reShapr control plane to an external OpenID Connect provider for federated Web UI and CLI user authentication.
 ---
 
 # Connect the Control Plane to an OIDC Provider
@@ -27,7 +22,7 @@ Do not treat this flow as suitable for an untrusted, publicly reachable producti
 
 You need:
 
-- reShapr control-plane and Web UI images `1.2.0`, with control-plane chart `0.0.18`;
+- reShapr control-plane and Web UI images `1.3.0`, with control-plane chart `0.0.18`;
 - an OIDC provider reachable from user browsers and the control-plane pods;
 - permission to register an [OAuth 2.0 Authorization Code](https://www.rfc-editor.org/rfc/rfc6749#section-4.1) client at that provider;
 - public HTTPS URLs for the control plane and, when used, the Web UI;
@@ -143,8 +138,10 @@ https://app.reshapr.example.com/api/auth/callback/oidc
 
 Open `https://app.reshapr.example.com/login`, select the OIDC login action, and authenticate with a test account. A known user is redirected to the application. A first-time user follows the onboarding behavior described below.
 
-:::warning reShapr 1.2.1 Web UI
-In a local replay with the Web UI and control plane on separate origins, **Login with SSO** returned HTTP `500` before reaching the identity provider. The Web UI logged `kit/redirect_external_not_allowed`. CLI OIDC login worked against the same control plane and identity provider. The HTTPS deployment was not replayed.
+:::note Web UI sign-in on separate origins
+Starting with `1.3.0`, the Web UI explicitly allows the login redirect to the configured control-plane public origin.
+
+To distinguish this from an upload failure, inspect the **first** `GET /api/auth/login/oidc` in the browser's Network tab. It should return `302` with a `Location` pointing to the control plane's public `/auth/login/oidc` endpoint. A `500` with no `Location` and `kit/redirect_external_not_allowed` means the UI itself refused the outgoing redirect; the provider has received nothing yet. `ORIGIN` addresses incoming form POSTs, not permission to redirect a browser to another origin. Do not disable CSRF protection or broaden provider callback settings to work around this error.
 :::
 
 ## Restrict who can sign in
@@ -219,10 +216,10 @@ OIDC is enabled when `/api/config` returns `oidcEnabled: true`, a permitted test
 - OIDC configuration requires a control-plane restart through the deployment rollout.
 - The provider-specific client, consent, claims, group, and session configuration remains owned by your identity provider.
 
-reShapr `1.2.0` and Helm charts `0.0.18` include the redirect allow-list and separate Web UI public control-plane URL.
+reShapr `1.3.0` and Helm charts `0.0.18` include the redirect allow-list and separate Web UI public control-plane URL.
 
 ## Next step
 
 Review **[Multi-tenancy and Administrative Governance](../explanations/multi-tenancy-administrative-governance.md)** to decide how federated identities should receive organization access. Use **[Protect an MCP Endpoint with OAuth 2.0](./security/oauth.md)** when the next task is authenticating MCP clients rather than control-plane users.
 
-The release-tagged [OIDC controller flow](https://github.com/reshaprio/reshapr/blob/1.2.0/control-plane/src/main/java/io/reshapr/ctrl/security/AuthenticationController.java), [token claim validation](https://github.com/reshaprio/reshapr/blob/1.2.0/commons/src/main/java/io/reshapr/security/OidcUtils.java), [login state store](https://github.com/reshaprio/reshapr/blob/1.2.0/control-plane/src/main/java/io/reshapr/ctrl/security/OidcLoginStateStore.java), [Web UI URL resolver](https://github.com/reshaprio/reshapr/blob/1.2.0/web-ui/src/lib/server/auth.ts), and [control-plane chart values](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/control-plane/values.yaml) own the behavior described here.
+The revision-pinned [OIDC controller flow](https://github.com/reshaprio/reshapr/blob/1.3.0/control-plane/src/main/java/io/reshapr/ctrl/security/AuthenticationController.java), [token claim validation](https://github.com/reshaprio/reshapr/blob/1.3.0/commons/src/main/java/io/reshapr/security/OidcUtils.java), [login state store](https://github.com/reshaprio/reshapr/blob/1.3.0/control-plane/src/main/java/io/reshapr/ctrl/security/OidcLoginStateStore.java), [Web UI URL resolver](https://github.com/reshaprio/reshapr/blob/1.3.0/web-ui/src/lib/server/auth.ts), and [control-plane chart values](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/control-plane/values.yaml) own the behavior described here.

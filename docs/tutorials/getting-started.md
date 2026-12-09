@@ -1,15 +1,5 @@
 ---
 description: Turn a versioned Open-Meteo contract into a reShapr MCP endpoint, then discover, list, and call its generated Tool.
-verification:
-  product: reShapr
-  version: 1.0.0
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.0
-  controllers: 0.0.5
-  charts: 0.0.17
-  date: 2026-11-19
-  scope: release-tagged source review and local CLI, MCP discovery and backend smoke replay
 ---
 
 # Your First MCP Endpoint, End to End
@@ -24,7 +14,7 @@ The [43-second Open-Meteo demo](https://youtu.be/EmBNZfUceTI) previews this work
 
 - Node.js 20 or later
 - `curl` and `jq`
-- Access to the **[reShapr Online Try](./try-reshapr-online.md)** or a **[local reShapr 1.2.0 environment](../how-to-guides/docker-compose.md)**
+- Access to the **[reShapr Online Try](./try-reshapr-online.md)** or a **[local reShapr environment](../how-to-guides/docker-compose.md)**
 - Outbound access to GitHub and `https://api.open-meteo.com`
 
 ## Installation
@@ -34,7 +24,7 @@ The `reshapr` CLI is an NPM package available at **[https://www.npmjs.com/packag
 We recommend installing the CLI with anonymous usage telemetry enabled:
 
 ```bash
-npm install -g @reshapr/reshapr-cli@1.2.0 --allow-scripts=@scarf/scarf
+npm install -g @reshapr/reshapr-cli@1.3.0 --allow-scripts=@scarf/scarf
 ```
 
 The `--allow-scripts=@scarf/scarf` option explicitly authorizes Scarf's installation telemetry script. These anonymous metrics help the community measure adoption and support the project's future donation to the **[Agentic AI Foundation (AAIF)](https://aaif.io/)**.
@@ -44,7 +34,7 @@ Telemetry is optional. **[Learn why we collect these metrics](https://github.com
 To install the CLI without enabling telemetry, use:
 
 ```bash
-npm install -g @reshapr/reshapr-cli@1.2.0
+npm install -g @reshapr/reshapr-cli@1.3.0
 ```
 
 The CLI remains fully functional when telemetry is not enabled.
@@ -92,7 +82,7 @@ Once this output appears, the system will wait for you to complete the authentic
 ```
 
 :::info
-If you're using your own setup, you can authenticate non-interactively with the `--username` and `--password` flags.
+For a self-hosted control plane with password authentication, use `--username` and `--password-stdin` in automation so the password is not exposed as a command-line argument.
 :::
 
 You’ll see that your connection information and ephemeral token are stored under your home folder. `reshapr logout` allows you to clean up everything.
@@ -105,16 +95,16 @@ reshapr info
 
 Example output (user, organization, paths, and URLs vary):
 
-```bash
+```text
 ❯ reshapr info
 ℹ️  User Information
   User        : yada
   Organization: yada
-  Server      : https://app.try.reshapr.io
+  Server      : https://try.reshapr.io
 ℹ️  Server Information
-  Version     : 1.2.0
+  Version     : <runtime version>
   Build time  : <build timestamp>
-  Mode        : on-premises
+  Mode        : saas
   Internal IDP: undefined
 ```
 
@@ -245,7 +235,7 @@ curl --silent --show-error \
   --header 'Accept: application/json, text/event-stream' \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: server/discover' \
-  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "$MCP_URL" | jq '.result | {supportedVersions, capabilities, serverInfo: ._meta["io.modelcontextprotocol/serverInfo"]}'
 ```
 
@@ -259,7 +249,7 @@ curl --silent --show-error \
   --header 'Accept: application/json, text/event-stream' \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: tools/list' \
-  --data '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "$MCP_URL" | jq '.result.tools[].name'
 ```
 
@@ -272,7 +262,7 @@ curl --silent --show-error \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: tools/call' \
   --header 'Mcp-Name: get_v1_forecast' \
-  --data '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_v1_forecast","arguments":{"latitude":"48.8566","longitude":"2.3522","current":["temperature_2m","weather_code","wind_speed_10m"],"timezone":"Europe/Paris"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_v1_forecast","arguments":{"latitude":"48.8566","longitude":"2.3522","current":["temperature_2m","weather_code","wind_speed_10m"],"timezone":"Europe/Paris"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "$MCP_URL" | jq -r '.result.content[0].text | fromjson | .current'
 ```
 

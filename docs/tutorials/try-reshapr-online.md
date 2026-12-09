@@ -1,10 +1,3 @@
----
-verification:
-  product: reShapr
-  version: 0.2.3
-  date: 2026-09-22
----
-
 # Try reShapr online
 
 The fastest way to experience reShapr is through our hosted online environment: no installation required 🙌

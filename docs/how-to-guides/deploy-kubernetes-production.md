@@ -1,15 +1,5 @@
 ---
 description: Deploy the reShapr control plane, proxy, Web UI, and controllers as a production-oriented Kubernetes topology.
-verification:
-  product: reShapr stack
-  version: 1.0.0 / controllers 0.0.3 / charts 0.0.14
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.1
-  controllers: 0.0.5
-  charts: 0.0.18
-  date: 2026-12-08
-  scope: four released charts, local trusted TLS ingress, admission, PDBs, HPA, cross-pod sessions, forecast and scrape; no multi-node failover
 ---
 
 # Deploy reShapr on Kubernetes for Production
@@ -27,11 +17,11 @@ This is a production-oriented starting point, not a universal production certifi
 - DNS names for the control plane, Web UI, and MCP proxy
 - A metrics pipeline when enabling the proxy HPA
 - Prometheus Operator CRDs when enabling `ServiceMonitor`
-- reShapr CLI `1.2.1` with administrative access after the control plane starts
+- reShapr CLI `1.3.0` with administrative access after the control plane starts
 
-This guide uses Helm charts `0.0.18`, controllers `0.0.5`, and runtime images `1.2.1`. The charts default to `nightly`, so the overrides below pin the reviewed releases instead.
+This guide uses Helm charts `0.0.18`, controllers `0.0.5`, and runtime images `1.3.0`. The charts default to `nightly`, so the overrides below pin the reviewed releases instead.
 
-The [chart release](https://github.com/reshaprio/reshapr-helm-charts/releases/tag/0.0.18) owns packaging. The [reShapr release](https://github.com/reshaprio/reshapr/releases/tag/1.2.1) owns runtime behavior.
+The [chart release](https://github.com/reshaprio/reshapr-helm-charts/releases/tag/0.0.18) owns packaging. The [reShapr release](https://github.com/reshaprio/reshapr/releases/tag/1.3.0) owns runtime behavior.
 
 ## 1. Choose the topology
 
@@ -89,7 +79,7 @@ Create `values/control-plane.yaml` with environment-specific hosts, resource siz
 ctrl:
   replicaCount: 3
   image:
-    tag: "1.2.1"
+    tag: "1.3.0"
     pullPolicy: IfNotPresent
   resources:
     requests:
@@ -143,7 +133,7 @@ ingress:
 
   Replace `<ingress-class>` with an `IngressClass` supported by your Kubernetes platform. List the available classes with `kubectl get ingressclass`, then follow that controller's documentation for any required annotations or TLS behavior. The reShapr charts create standard `networking.k8s.io/v1` Ingress resources but do not install or qualify an ingress controller.
 
-Add pod anti-affinity, topology spread, tolerations, and node selection according to your cluster. The release-tagged [`values-production.yaml`](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/control-plane/values-production.yaml) provides a larger example, but keep the `1.2.1` image override above.
+Add pod anti-affinity, topology spread, tolerations, and node selection according to your cluster. The release-tagged [`values-production.yaml`](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/control-plane/values-production.yaml) provides a larger example, but keep the `1.3.0` image override above.
 
 Install the release:
 
@@ -165,7 +155,7 @@ reshapr login --server https://app.reshapr.example.com
 reshapr info
 ```
 
-The reported server version must be `1.2.1` before continuing.
+The reported server version must be `1.3.0` before continuing.
 
 ## 4. Configure the Web UI
 
@@ -175,7 +165,7 @@ Create `values/web-ui.yaml`:
 replicaCount: 2
 image:
   repository: registry.reshapr.io/reshapr/reshapr-ui
-  tag: "1.2.1"
+  tag: "1.3.0"
   pullPolicy: IfNotPresent
 podDisruptionBudget:
   enabled: true
@@ -289,7 +279,7 @@ Create `values/proxy.yaml`:
 ```yaml
 replicaCount: 3
 image:
-  tag: "1.2.1"
+  tag: "1.3.0"
   pullPolicy: IfNotPresent
 gateway:
   idPrefix: prod-gateway
@@ -334,11 +324,13 @@ The `admin.defaultGatewayLabels` value in the control-plane example matches thes
 
 The chart encrypts JGroups traffic and can generate its clustering keystore. For controlled rotation and disaster recovery, provision `clustering.encryption.existingSecret` instead and manage the keystore lifecycle explicitly.
 
-Use chart `0.0.16` or later when enabling both clustering and autoscaling. Chart `0.0.15` omitted the clustering configuration from its HPA-specific Deployment template.
+With clustering and autoscaling enabled, check the HPA-managed Deployment for the clustering configuration.
 
 On chart `0.0.18`, correct the ServiceMonitor port to `http2` as described in [Verify proxy metrics](./operations/observe-and-audit.md#verify-proxy-metrics). Creating the monitor alone does not produce a working Prometheus scrape target.
 
 The bundled JGroups NetworkPolicy is disabled in this example. In chart `0.0.18`, it isolates ingress to proxy Pods but permits only its configured JGroups ports: on an enforcing CNI, HTTP traffic from ingress and monitoring also needs an allow policy. Before enabling it, add reviewed policies for the required flows, qualify health probes, and verify that the allowed clustering ports match the runtime's actual listening ports. Define egress policies separately. `ServiceMonitor` requires the Prometheus Operator CRD; disable it when that API is unavailable.
+
+In the `1.3.0` deployment with chart `0.0.18`, the headless Service advertised ports `7778` and `57778`, but the proxy Pods listened on `7800` and `57800`. A shared MCP session worked across three Pods with the policy disabled. That result does not validate connectivity through a port-restricting policy.
 
 Install the release:
 
@@ -376,7 +368,7 @@ curl --fail --silent --show-error \
   --header 'Accept: application/json, text/event-stream' \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: server/discover' \
-  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-production-check","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-production-check","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "$MCP_URL" | jq '.result | {supportedVersions, capabilities}'
 ```
 
@@ -384,7 +376,7 @@ Health probes show that workloads can serve traffic. This MCP request additional
 
 ## Result
 
-The four charts are installed at `0.0.18`, the runtime workloads use `1.2.1`, the controllers use `0.0.5`, PostgreSQL and credentials are externally managed, public routes use TLS, and a production ingress answers a functional MCP request.
+The four charts are installed at `0.0.18`, the runtime workloads use `1.3.0`, the controllers use `0.0.5`, PostgreSQL and credentials are externally managed, public routes use TLS, and a production ingress answers a functional MCP request.
 
 ## Limits
 

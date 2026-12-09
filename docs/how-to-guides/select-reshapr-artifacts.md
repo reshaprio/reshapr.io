@@ -1,13 +1,9 @@
 ---
-description: Attach Prompts, Resources, Custom Tools, and output filters to a Service, then expose different Artifact selections through separate Plans.
 verification:
   product: reShapr
-  version: 1.2.0
-  date: 2026-11-20
-release_review:
-  runtime: 1.2.0
-  date: 2026-11-20
-  scope: live CLI attachment, capability listing on both Expositions, and cancellation of the documented deletion preview
+  version: 1.3.0
+  date: 2026-12-09
+description: Attach Prompts, Resources, Custom Tools, and output filters to a Service, then expose different Artifact selections through separate Plans.
 ---
 
 # Attach and Select reShapr Artifacts
@@ -17,7 +13,7 @@ Attach reusable agent-oriented capabilities to one Service, then use `includedAr
 ## Prerequisites
 
 - The Open-Meteo Service from **[Your First MCP Endpoint](../tutorials/getting-started.md)**
-- reShapr CLI `1.2.0`, authenticated against the target environment
+- reShapr CLI, authenticated against the target environment
 - `curl` and `jq`
 - A running proxy registered as a Gateway in Gateway Group `1`
 
@@ -165,7 +161,7 @@ CONTEXT_MCP_URL="${MCP_SCHEME}://$(
 export ACTION_MCP_URL CONTEXT_MCP_URL
 ```
 
-If these endpoints return `404` while `reshapr expo get` lists them, inspect the proxy's discovery stream before changing the Plans. A stream interruption during the `1.1.0` replay required a controlled proxy restart; see **[Proxy did not receive a recent change](./operations/troubleshoot.md#proxy-did-not-receive-a-recent-change)**.
+If these endpoints return `404` while `reshapr expo get` lists them, inspect the proxy's discovery stream before changing the Plans. A stream interruption during an earlier replay required a controlled proxy restart; see **[Proxy did not receive a recent change](./operations/troubleshoot.md#proxy-did-not-receive-a-recent-change)**.
 
 ## Compare the exposed capabilities
 
@@ -184,7 +180,7 @@ list_capabilities() {
     params: {
       _meta: {
         "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-        "io.modelcontextprotocol/clientInfo": {name: "reshapr-docs", version: "1.1.0"},
+        "io.modelcontextprotocol/clientInfo": {name: "reshapr-docs", version: "1"},
         "io.modelcontextprotocol/clientCapabilities": {}
       }
     }
@@ -236,7 +232,7 @@ One Service now has four reusable attached Artifact types and two Configuration 
 
 - Artifact capabilities describe declared names; use MCP list methods to verify what an Exposition serves.
 - Artifact selection is Plan-wide, not conditional per user or per Tool call.
-- Output filters are not an authorization boundary and fail open in reShapr `1.2.0`.
+- Output filters are not an authorization boundary and fail open.
 - The deletion step previews impact and is deliberately cancelled; confirming it changes the action Plan.
 - Re-running the commands with the same Plan or Exposition names requires deleting or renaming the previous resources.
 

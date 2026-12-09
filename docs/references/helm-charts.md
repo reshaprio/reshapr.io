@@ -1,11 +1,9 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Choose among the four reShapr Helm charts and continue with their canonical installation and values documentation.
-release_review:
-  runtime: 1.2.1
-  controllers: 0.0.5
-  charts: 0.0.18
-  date: 2026-12-08
-  scope: four published OCI chart installations, running image pins, CRDs, local TLS and ServiceMonitor port mismatch
 ---
 
 # Helm Charts Overview
@@ -22,10 +20,10 @@ Web UI ingress TLS can use an existing `kubernetes.io/tls` Secret; it does not r
 
 | Chart | Role | Typical placement | Canonical documentation |
 |---|---|---|---|
-| `reshapr-control-plane` | Control plane API and configuration management | Core platform namespace | [README](https://github.com/reshaprio/reshapr-helm-charts/blob/main/control-plane/README.md) and [commands](https://github.com/reshaprio/reshapr-helm-charts/blob/main/control-plane/COMMANDS.md) |
-| `reshapr-proxy` | MCP server and data plane | Dedicated proxy namespace or close to workloads | [README](https://github.com/reshaprio/reshapr-helm-charts/blob/main/proxy/README.md) and [commands](https://github.com/reshaprio/reshapr-helm-charts/blob/main/proxy/COMMANDS.md) |
-| `reshapr-web-ui` | Administration dashboard | Platform namespace, connected to the control plane | [README](https://github.com/reshaprio/reshapr-helm-charts/blob/main/web-ui/README.md) and [commands](https://github.com/reshaprio/reshapr-helm-charts/blob/main/web-ui/COMMANDS.md) |
-| `reshapr-controllers` | Kubernetes operator and admission webhook | `reshapr-system` by default | [README](https://github.com/reshaprio/reshapr-helm-charts/blob/main/controllers/README.md) and [commands](https://github.com/reshaprio/reshapr-helm-charts/blob/main/controllers/COMMANDS.md) |
+| `reshapr-control-plane` | Control plane API and configuration management | Core platform namespace | [README](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/control-plane/README.md) and [commands](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/control-plane/COMMANDS.md) |
+| `reshapr-proxy` | MCP server and data plane | Dedicated proxy namespace or close to workloads | [README](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/proxy/README.md) and [commands](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/proxy/COMMANDS.md) |
+| `reshapr-web-ui` | Administration dashboard | Platform namespace, connected to the control plane | [README](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/web-ui/README.md) and [commands](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/web-ui/COMMANDS.md) |
+| `reshapr-controllers` | Kubernetes operator and admission webhook | `reshapr-system` by default | [README](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/controllers/README.md) and [commands](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/controllers/COMMANDS.md) |
 
 ## Topology choices
 
@@ -47,10 +45,10 @@ See **[Kubernetes APIs and Controllers](./kubernetes-apis.md)** before choosing 
 
 Each chart directory owns its `values.yaml`, `values-dev.yaml`, and `values-production.yaml`. Use those files as the current source for image tags, resources, replicas, ingress, security contexts, and component-specific settings:
 
-- [Control plane values](https://github.com/reshaprio/reshapr-helm-charts/blob/main/control-plane/values.yaml)
-- [Proxy values](https://github.com/reshaprio/reshapr-helm-charts/blob/main/proxy/values.yaml)
-- [Web UI values](https://github.com/reshaprio/reshapr-helm-charts/blob/main/web-ui/values.yaml)
-- [Controllers values](https://github.com/reshaprio/reshapr-helm-charts/blob/main/controllers/values.yaml)
+- [Control plane values](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/control-plane/values.yaml)
+- [Proxy values](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/proxy/values.yaml)
+- [Web UI values](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/web-ui/values.yaml)
+- [Controllers values](https://github.com/reshaprio/reshapr-helm-charts/blob/0.0.18/controllers/values.yaml)
 
 For a reproducible installation, select an immutable version from the [Helm chart releases](https://github.com/reshaprio/reshapr-helm-charts/releases) and use documentation and values from the same tag.
 

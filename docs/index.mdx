@@ -1,4 +1,8 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 title: Docs Home
 description: Welcome to reShapr documentation — guides, tutorials, and reference for turning your APIs into governed, AI-native MCP tools.
 slug: /
@@ -45,7 +49,7 @@ Choose the path that matches where you want to run reShapr. Each path starts wit
 
 ## Design the right interface
 
-With reShapr **1.1**, use [Code Mode](./how-to-guides/use-code-mode.md) to discover API operations progressively and run bounded JavaScript in the proxy. Associate Tools with interactive UI Resources using [MCP Apps](./how-to-guides/reference-mcp-app.md).
+Use [Code Mode](./how-to-guides/use-code-mode.md) to discover API operations progressively, or associate Tools with interactive UI Resources using [MCP Apps](./how-to-guides/reference-mcp-app.md). For event-driven APIs, reShapr **1.3.0** can [expose Kafka events from an AsyncAPI contract](./how-to-guides/expose-kafka-events.md).
 
 <DocCardList
   items={[
@@ -80,4 +84,4 @@ With reShapr **1.1**, use [Code Mode](./how-to-guides/use-code-mode.md) to disco
 
 ## Operate the current baseline
 
-The current product baseline is reShapr **1.1.0**, controllers **0.0.4**, and Helm charts **0.0.15**. See [runtime environment variables](./references/environment-variables.md) for deployment limits and [troubleshooting](./how-to-guides/operations/troubleshoot.md) for diagnostics, including temporary DEBUG logging.
+For the 1.3 features documented here, use [reShapr 1.3.0](https://github.com/reshaprio/reshapr/releases/tag/1.3.0). The Kubernetes examples use controllers **0.0.5** and Helm charts **0.0.18**. See [runtime environment variables](./references/environment-variables.md) for deployment settings and [troubleshooting](./how-to-guides/operations/troubleshoot.md) for diagnostics.

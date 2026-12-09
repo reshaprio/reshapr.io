@@ -1,18 +1,16 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Understand how reShapr publishes remotely hosted Agent Skills to MCP clients.
-release_review:
-  runtime: 1.2.0
-  controllers: 0.0.5
-  charts: 0.0.18
-  date: 2026-11-20
-  scope: release-tagged runtime, schema and controller review
 ---
 
 # Skills artifact
 
 A `Skills` artifact attaches Agent Skills to a [Service](../explanations/services-and-artifacts.md). A Configuration Plan selects the artifact like other attached artifacts. The Gateway fetches the skill files and serves them to MCP clients; it does not execute the skill's instructions or scripts.
 
-Attach the YAML through the Service in the Web UI or the [public API's `attachArtifact` operation](https://github.com/reshaprio/reshapr/blob/1.2.0/reshapr-public-openapi.yaml). Use the attachment operation, not `reshapr import`, which imports primary Service contracts.
+Attach the YAML with `reshapr attach -f skills.yaml`, through the Service in the Web UI, or through the [public API's `attachArtifact` operation](https://github.com/reshaprio/reshapr/blob/1.3.0/reshapr-public-openapi.yaml). Use the attachment operation, not `reshapr import`, which imports primary Service contracts.
 
 ## Artifact fields
 
@@ -53,5 +51,5 @@ The [Skills custom resource](https://github.com/reshaprio/reshapr-controllers/bl
 
 ## Canonical sources
 
-- [Runtime schema](https://github.com/reshaprio/reshapr/blob/1.2.0/control-plane/src/main/resources/schemas/Skills-v1alpha1-schema.json)
-- [Gateway implementation](https://github.com/reshaprio/reshapr/blob/1.2.0/proxy/src/main/java/io/reshapr/proxy/mcp/ReshaprSkillsMcpSkillBuilder.java)
+- [Runtime schema](https://github.com/reshaprio/reshapr/blob/1.3.0/control-plane/src/main/resources/schemas/Skills-v1alpha1-schema.json)
+- [Gateway implementation](https://github.com/reshaprio/reshapr/blob/1.3.0/proxy/src/main/java/io/reshapr/proxy/mcp/ReshaprSkillsMcpSkillBuilder.java)

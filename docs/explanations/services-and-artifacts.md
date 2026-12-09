@@ -1,9 +1,9 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Understand how API and reShapr Artifacts define a versioned Service and contribute capabilities to each MCP Exposition.
-release_review:
-  runtime: 1.2.0
-  date: 2026-11-20
-  scope: release-tagged Skills artifact type and Gateway exposure
 ---
 
 # Services and Artifacts
@@ -15,8 +15,8 @@ A reShapr **Service** is the versioned model of an API that can be shaped and ex
 Importing an API contract through the CLI, Web UI, or API creates or updates a Service. The imported contract becomes its **main Artifact** and determines:
 
 - the Service name and version;
-- the source protocol: OpenAPI, GraphQL, or gRPC;
-- the operations from which reShapr can generate MCP Tools.
+- the type of backend, including a Kafka broker for an AsyncAPI Service in reShapr 1.3.0;
+- the operations from which reShapr generates Tools or event types.
 
 Only one main Artifact belongs to a Service. It is always available to the Service's Configuration Plans and cannot be excluded through `includedArtifacts`.
 
@@ -25,6 +25,7 @@ reShapr derives Service identity differently for each contract type:
 | Contract | Service identity |
 |---|---|
 | OpenAPI 3.x | The document's title and version identify the Service. |
+| AsyncAPI 3.x (1.3.0) | `info.title` and `info.version` identify the `ASYNC` Service unless overridden on import. An application's `send` operation exposes an event to read; `receive` exposes a publishing Tool. See [MCP Events](./mcp-events.md). |
 | gRPC/Protobuf | The first `service` definition and its package identify the Service; the final package segment supplies its version. |
 | GraphQL | The schema has no Service metadata, so the importer must provide the name and version. |
 

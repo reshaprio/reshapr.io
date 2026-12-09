@@ -1,15 +1,5 @@
 ---
 description: Run a reShapr proxy in another trust domain and connect it to an existing control plane.
-verification:
-  product: reShapr
-  version: 1.0.0
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.1
-  controllers: 0.0.5
-  charts: 0.0.18
-  date: 2026-12-08
-  scope: dedicated token and group, plaintext and TLS registration, Tool call and rollback with retained group membership
 ---
 
 # Deploy a Hybrid reShapr Proxy
@@ -22,8 +12,8 @@ The proxy initiates the control-plane connection and registers a logical Gateway
 
 You need:
 
-- a reShapr `1.2.1` control plane reachable from the proxy over gRPC;
-- the reShapr `1.2.1` CLI, authenticated with `reshapr login`;
+- a reShapr `1.3.0` control plane reachable from the proxy over gRPC;
+- the reShapr `1.3.0` CLI, authenticated with `reshapr login`;
 - Docker or Podman on the proxy host;
 - `curl` and `jq` for verification;
 - a Service and Configuration Plan for a non-destructive backend operation;
@@ -33,7 +23,7 @@ The examples use Docker. Set `CONTAINER_ENGINE=podman` to use the same commands 
 
 ```bash
 export CONTAINER_ENGINE=docker
-export RESHAPR_IMAGE=registry.reshapr.io/reshapr/reshapr-proxy:1.2.1
+export RESHAPR_IMAGE=registry.reshapr.io/reshapr/reshapr-proxy:1.3.0
 ```
 
 ## 1. Select a Gateway Group
@@ -171,7 +161,7 @@ curl --silent --show-error \
   --header 'Accept: application/json, text/event-stream' \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: server/discover' \
-  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "${MCP_URL}" | jq '.result | {supportedVersions, capabilities}'
 ```
 
@@ -183,7 +173,7 @@ curl --silent --show-error \
   --header 'Accept: application/json, text/event-stream' \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: tools/list' \
-  --data '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-docs","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "${MCP_URL}" | jq '.result.tools[] | {name, description}'
 ```
 
@@ -196,7 +186,7 @@ export TOOL_ARGUMENTS='{}'
 jq -n \
   --arg name "${TOOL_NAME}" \
   --argjson arguments "${TOOL_ARGUMENTS}" \
-  '{jsonrpc:"2.0",id:3,method:"tools/call",params:{name:$name,arguments:$arguments,_meta:{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{name:"reshapr-docs",version:"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' | \
+  '{jsonrpc:"2.0",id:3,method:"tools/call",params:{name:$name,arguments:$arguments,_meta:{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{name:"reshapr-docs",version:"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' | \
 curl --silent --show-error \
   --header 'Content-Type: application/json' \
   --header 'Accept: application/json, text/event-stream' \
@@ -231,13 +221,13 @@ If you created the Gateway Group only for this procedure, no Exposition uses it,
 reshapr gateway-group delete "${GATEWAY_GROUP_ID}"
 ```
 
-On `1.2.1`, stopping the container does not necessarily remove the Gateway's persisted group membership. Group deletion can return HTTP 500 even after the Exposition and token are gone. Leave the unused group in place and review its Gateway registrations with the platform administrator rather than deleting database rows. Removing the group is not necessary to revoke the token.
+On `1.3.0`, stopping the container does not necessarily remove the Gateway's persisted group membership. Group deletion can return HTTP 500 even after the Exposition and token are gone. Leave the unused group in place and review its Gateway registrations with the platform administrator rather than deleting database rows. Removing the group is not necessary to revoke the token.
 
 Deleting the token prevents later registration with that credential. A proxy that is already running can retain its last synchronized configuration during a control-plane connectivity loss, so stop the container as well when access must end immediately.
 
 ## Result
 
-You now have a reShapr `1.2.1` proxy running in another trust domain, registered as a logical Gateway with a dedicated credential, selected through Gateway Group labels, and verified through its MCP endpoint.
+You now have a reShapr `1.3.0` proxy running in another trust domain, registered as a logical Gateway with a dedicated credential, selected through Gateway Group labels, and verified through its MCP endpoint.
 
 ## Limits
 

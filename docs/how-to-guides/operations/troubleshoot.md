@@ -1,15 +1,9 @@
 ---
-description: Diagnose inactive Expositions, unsynchronized proxies, MCP errors, backend failures, and unresolved Secrets.
 verification:
-  product: reShapr stack
-  version: 1.0.0 / controllers 0.0.3
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.0
-  controllers: 0.0.5
-  charts: 0.0.18
-  date: 2026-11-20
-  scope: release-tagged runtime, CRD status and chart review; no complete troubleshooting replay
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
+description: Diagnose inactive Expositions, unsynchronized proxies, MCP errors, backend failures, and unresolved Secrets.
 ---
 
 # Troubleshoot an Exposition or Proxy
@@ -20,7 +14,7 @@ Use this guide when an Exposition has no endpoint, a proxy does not receive a ch
 
 You need:
 
-- reShapr runtime `1.2.0` and, for Kubernetes-managed resources, controllers `0.0.5`;
+- reShapr runtime and, for Kubernetes-managed resources, controllers `0.0.5`;
 - `reshapr login` completed for the affected organization;
 - access to proxy and operator logs;
 - `curl`, `jq`, and `kubectl` when the workload runs on Kubernetes;
@@ -125,7 +119,7 @@ kubectl get crd configurationplans.reshapr.io \
 
 The image must end in `:0.0.5`, and both schema properties must be present. If the image differs, set `operator.image.tag=0.0.5` and restart the operator. If an installation upgraded from an earlier chart still has old schemas, apply the release CRDs explicitly because Helm does not upgrade them automatically. Do not apply `resources.reshapr.io` over controllers `0.0.2`: its kind changed immutably, so follow **[Upgrade reShapr and Rotate Runtime Secrets](./upgrade-and-rotate.md#upgrade-the-web-ui-and-controllers)** for that CRD.
 
-Controllers `0.0.4` use the plural `Resources` kind. If Kubernetes reports no match for `kind: Resource`, update the manifest to `kind: Resources` and confirm that the `resources.reshapr.io` CRD also reports `spec.names.kind: Resources`. The old `Unsupported artifact kind and version: Resource - reshapr.io/v1alpha1` error identifies a controllers `0.0.2` operator that still emits the singular artifact kind.
+Controllers `0.0.5` use the plural `Resources` kind. If Kubernetes reports no match for `kind: Resource`, update the manifest to `kind: Resources` and confirm that the `resources.reshapr.io` CRD also reports `spec.names.kind: Resources`. The error `Unsupported artifact kind and version: Resource - reshapr.io/v1alpha1` is a reason to check for an older operator that still emits the singular artifact kind.
 
 If the status does not explain the failure, inspect the operator logs:
 
@@ -187,15 +181,15 @@ kubectl logs deployment/reshapr-proxy \
 
 An initialized proxy keeps the last configuration it fetched while synchronization is unavailable. During that interval, new or updated Expositions can be absent and deleted ones can remain locally.
 
-During a `1.1.0` Compose replay, the log message `Exposition changes stream has been terminated` coincided with newly created endpoints returning `404`, even though control-plane endpoints were listed and proxy readiness was `UP`. Restarting the affected local proxy restored discovery. Preserve the logs first; for the release-owned local Compose stack, restart only that service and wait for readiness:
+During a previous Compose replay, the log message `Exposition changes stream has been terminated` coincided with newly created endpoints returning `404`, even though control-plane endpoints were listed and proxy readiness was `UP`. Restarting the affected local proxy restored discovery. Preserve the logs first; for the release-owned local Compose stack, restart only that service and wait for readiness:
 
 ```bash
-docker compose --file "$HOME/.reshapr/docker-compose-1.1.0.yml" restart gateway-01
-docker compose --file "$HOME/.reshapr/docker-compose-1.1.0.yml" \
-  up --detach --wait --wait-timeout 180
+docker compose --file "$HOME/.reshapr/docker-compose-1.3.0.yml" restart gateway-01
+docker compose --file "$HOME/.reshapr/docker-compose-1.3.0.yml" \
+  up --detach --wait --wait-timeout 180 gateway-01
 ```
 
-This is a recovery step, not a guarantee of uninterrupted live propagation. Repeat MCP discovery after the restart.
+These commands assume a base-only `1.3.0` stack. Preserve the actual startup HOME, release, project and file list, including any overlays. This is a recovery step, not a guarantee of uninterrupted live propagation. Repeat MCP discovery after the restart.
 
 Restore proxy-to-control-plane connectivity and wait for stream retry or health-triggered re-registration. If the process cannot recover, perform a controlled rollout after preserving its logs:
 
@@ -219,7 +213,7 @@ curl --include --silent --show-error \
   --header 'Accept: application/json, text/event-stream' \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: server/discover' \
-  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-troubleshooting","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-troubleshooting","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "${MCP_URL}"
 ```
 
@@ -283,21 +277,31 @@ kubectl rollout status deployment/reshapr-proxy --namespace "${PROXY_NAMESPACE}"
 kubectl logs deployment/reshapr-proxy --namespace "${PROXY_NAMESPACE}" --since 5m
 ```
 
-For the control plane, use `ctrl.extraEnv` with `QUARKUS_LOG_CATEGORY__IO_RESHAPR_CTRL__LEVEL`. For the controllers, use `operator.extraEnv` or, since chart `0.0.15`, `admissionController.extraEnv`, with `QUARKUS_LOG_CATEGORY__IO_RESHAPR_KUBERNETES__LEVEL`. Keep existing list entries and pin controller images to `0.0.4`. Inspect the actual Deployment name with `kubectl get deployments` if it differs.
+For the control plane, use `ctrl.extraEnv` with `QUARKUS_LOG_CATEGORY__IO_RESHAPR_CTRL__LEVEL`. For the controllers, use `operator.extraEnv` or `admissionController.extraEnv`, with `QUARKUS_LOG_CATEGORY__IO_RESHAPR_KUBERNETES__LEVEL`. Keep existing list entries and pin controller images to `0.0.5`. Inspect the actual Deployment name with `kubectl get deployments` if it differs.
 
 Reproduce one failing call, collect restricted logs, then remove the temporary category entry (or restore its previous value) and repeat the upgrade. Verify the rollout and return to normal logging.
 
 ### Docker Compose, including `reshapr run`
 
-The CLI has no arbitrary environment or Compose override flag. For a stack started with `reshapr run --release 1.2.0`, it caches the base file at `~/.reshapr/docker-compose-1.2.0.yml` and passes explicit `-f` arguments: a neighboring `docker-compose.override.yml` is **not** loaded automatically.
-
-Edit the cached file's existing proxy service (`gateway-01`) and add the category to its `environment` list:
+Create a separate `debug.override.yaml`. A neighboring `docker-compose.override.yml` is **not** loaded automatically when explicit Compose files are passed:
 
 ```yaml
-- QUARKUS_LOG_CATEGORY__IO_RESHAPR_PROXY__LEVEL=DEBUG
+services:
+  gateway-01:
+    environment:
+      QUARKUS_LOG_CATEGORY__IO_RESHAPR_PROXY__LEVEL: DEBUG
 ```
 
-For the control-plane service, add `QUARKUS_LOG_CATEGORY__IO_RESHAPR_CTRL__LEVEL=DEBUG` instead. Preserve every other setting. Rerun the same `reshapr run --release 1.2.0` command, including `--ui` if originally used, so Compose recreates the affected container. Then read logs:
+For the control-plane service, use `QUARKUS_LOG_CATEGORY__IO_RESHAPR_CTRL__LEVEL` instead. With the [1.3.0 CLI](../docker-compose.md#add-a-local-compose-override), rerun the original startup command with `--compose-file ./debug.override.yaml` appended; preserve the engine, runtime release, other overlays and `--ui` setting.
+
+Alternatively, use Docker Compose directly. For a base-only `1.3.0` stack, using the original HOME and project:
+
+```bash
+docker compose -f "$HOME/.reshapr/docker-compose-1.3.0.yml" \
+  -f ./debug.override.yaml up -d gateway-01
+```
+
+Include every original file before the debug override if the stack used addons. Then read the affected container's logs:
 
 ```bash
 docker logs --since 5m reshapr-gateway-01
@@ -305,11 +309,11 @@ docker logs --since 5m reshapr-gateway-01
 
 For a manually managed stack, edit its Compose file and run `docker compose -f '<your-compose-file.yml>' up -d`, preserving its original project name and file list. Do not expect exporting the log variable in the shell to reach the container unless the Compose file explicitly interpolates or passes it.
 
-Remove the temporary entry and rerun the same startup command to restore normal logging. Editing the cached file retains the CLI's recorded file paths, so `reshapr status` and `reshapr stop` continue to target that stack. Replacing the stack manually with a different file/project is not tracked automatically by the CLI.
+Restore normal logging by rerunning the same startup command with only the debug override omitted. Remove that file after the container has been recreated and the CLI no longer references it. A manually started project is not automatically tracked by the CLI.
 
 ### Podman and standalone containers
 
-For a CLI-managed Podman stack, use the same cached-file procedure and the same original engine selection; read logs with `podman logs --since 5m reshapr-gateway-01`. For manually managed Compose, use `podman compose` with the same file/project arguments as the initial deployment. A Compose provider must be installed.
+For Podman, use the same override and original engine selection; read logs with `podman logs --since 5m reshapr-gateway-01`. For manually managed Compose, use `podman compose` with the same file/project arguments as the initial deployment. A Compose provider must be installed.
 
 For standalone `docker run` or `podman run`, add `--env QUARKUS_LOG_CATEGORY__IO_RESHAPR_PROXY__LEVEL=DEBUG` to the original launch configuration and recreate the container while preserving volumes, networking, credentials, and other options. `docker exec export ...` cannot reconfigure the running Java process. Remove the option and recreate again after diagnosis.
 
@@ -361,12 +365,12 @@ The first failing layer now has an observable recovery check: reconciled desired
 
 - A `READY` custom resource proves control-plane reconciliation, not Gateway selection, proxy synchronization, ingress, or backend health.
 - Proxy readiness proves initial control-plane connectivity, not that every Exposition is loaded or every backend is reachable.
-- Release `1.1.0` retains the last fetched local registry during synchronization loss; this is not an offline-operation guarantee.
-- Controllers `0.0.4` do not expose one uniform status contract for all custom resources.
+- The proxy retains the last fetched local registry during synchronization loss; this is not an offline-operation guarantee.
+- The controllers do not expose one uniform status contract for all custom resources.
 - Logs and telemetry depend on the deployment's collection and retention configuration.
 
 ## Next step
 
 Use **[Observe the reShapr Proxy](./observe-and-audit.md)** to export the signals used here. Review **[Control Plane to Proxy Synchronization](../../explanations/control-plane-gateway-synchronization.md)** for the registration, streaming, heartbeat, and recovery model.
 
-The release-tagged [reShapr runtime](https://github.com/reshaprio/reshapr/tree/1.1.0) and [controllers documentation](https://github.com/reshaprio/reshapr-controllers/tree/0.0.5/documentation) remain the canonical behavioral references.
+The [reviewed reShapr runtime](https://github.com/reshaprio/reshapr/tree/1.3.0) and [controllers documentation](https://github.com/reshaprio/reshapr-controllers/tree/0.0.5/documentation) remain the canonical behavioral references.

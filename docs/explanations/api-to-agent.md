@@ -1,11 +1,9 @@
 ---
+verification:
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
 description: Follow an API contract through import, MCP capability selection, Tool dispatch, response filtering, and delivery to an agent.
-release_review:
-  runtime: 1.1.0
-  controllers: 0.0.4
-  charts: 0.0.15
-  date: 2026-10-19
-  scope: release-tagged source review; not a live command replay
 ---
 
 # From API Contract to Agent Action
@@ -38,7 +36,7 @@ sequenceDiagram
 
 ## 1. Import discovers the backend contract
 
-The main API Artifact provides operations and schemas. reShapr discovers a versioned Service from an OpenAPI document, GraphQL schema, or Protocol Buffer definition. This stage describes what the backend can do; it does not yet decide what a particular agent should see.
+The main API Artifact provides operations and schemas. OpenAPI, GraphQL and Protocol Buffers describe request/response Services. An AsyncAPI 3.x document can instead describe events and publishing operations; see [MCP Events](./mcp-events.md) for that path. Import describes what the backend can do; it does not yet decide what a particular agent should see.
 
 ## 2. Attached Artifacts add agent-oriented capabilities
 
@@ -62,7 +60,7 @@ The proxy validates the requested Tool and arguments, maps the call to the REST,
 
 ## 6. Response treatment happens before MCP delivery
 
-A selected output filter can retain JSON branches, apply JSON Patch operations, remove recursively empty values, and encode the resulting data as TOON. For the `1.1.0` baseline, these stages run in that order:
+A selected output filter can retain JSON branches, apply JSON Patch operations, remove recursively empty values, and encode the resulting data as TOON. These stages run in that order:
 
 ```text
 backend JSON -> jsonRetain -> jsonPatches -> compact (optional) -> TOON (optional) -> MCP Tool result

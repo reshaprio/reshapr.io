@@ -1,15 +1,9 @@
 ---
-description: Create and verify a reShapr MCP endpoint from Kubernetes resources managed through Git.
 verification:
-  product: reShapr stack
-  version: 1.0.0 / controllers 0.0.3 / charts 0.0.14
-  date: 2026-09-22
-release_review:
-  runtime: 1.2.1
-  controllers: 0.0.5
-  charts: 0.0.18
-  date: 2026-12-08
-  scope: operator-only configuration, direct apply, Flux Git sync, observed generation, discovery by ID and forecast Tool call
+  product: reShapr
+  version: 1.3.0
+  date: 2026-12-09
+description: Create and verify a reShapr MCP endpoint from Kubernetes resources managed through Git.
 ---
 
 # Your First GitOps-managed MCP Endpoint
@@ -20,8 +14,8 @@ Install the reShapr controllers, commit a small set of Kubernetes resources, and
 
 - Kubernetes 1.25 or later and Helm 3.8 or later
 - `kubectl`, Helm, Git, `curl`, and `jq`
-- A running reShapr `1.2.1` **[control plane](../how-to-guides/deploy-kubernetes-production.md#3-configure-the-control-plane)** and **[proxy](../how-to-guides/deploy-kubernetes-production.md#6-configure-the-proxy)** reachable from the cluster
-- The reShapr `1.2.1` CLI authenticated with administrative access to that control plane
+- A running reShapr `1.3.0` **[control plane](../how-to-guides/deploy-kubernetes-production.md#3-configure-the-control-plane)** and **[proxy](../how-to-guides/deploy-kubernetes-production.md#6-configure-the-proxy)** reachable from the cluster
+- The reShapr `1.3.0` CLI authenticated with administrative access to that control plane
 - A proxy registered in the control plane's `Default Gateway Group`
 - A Git repository whose manifests are applied to the cluster, either manually or by your GitOps controller
 
@@ -180,7 +174,7 @@ curl --silent --show-error \
   --header 'Accept: application/json, text/event-stream' \
   --header 'MCP-Protocol-Version: 2026-07-28' \
   --header 'Mcp-Method: server/discover' \
-  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-gitops-tutorial","version":"1.1.0"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"reshapr-gitops-tutorial","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}' \
   "$MCP_URL" | jq '.result | {supportedVersions, capabilities}'
 ```
 

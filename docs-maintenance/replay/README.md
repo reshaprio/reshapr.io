@@ -4,6 +4,14 @@ These private scripts retain the repeatable parts of release verification. They 
 
 ## Replay records
 
+- [2026-12-09 published 1.3.0 corpus replay](2026-12-09-corpus.md): per-journey isolation, release evidence, and outstanding dependencies.
+- [2026-12-09 published MCP Events](2026-12-09-events.md): fresh Docker-network and host-network Kafka fixtures.
+- [2026-12-09 published runtime journeys](2026-12-09-runtime.md): per-page environments, browser and CLI outcomes, and remaining branches.
+- [2026-12-09 published Kubernetes journeys](2026-12-09-kubernetes.md): independent GitOps, hybrid, Helm, API and observability fixtures.
+- [2026-12-08 candidate documentation review](2026-12-08-corpus.md): source pins, page coverage, live reference checks and release handoff.
+- [2026-12-08 runtime tutorials and how-tos](2026-12-08-runtime.md): 25 page-by-page results, including local CLI and browser flows, external prerequisites and the failed Web UI SSO branch.
+- [2026-12-08 Kubernetes, GitOps, hybrid and observability](2026-12-08-kubernetes.md): five procedural pages and two references, including Flux reconciliation/pruning, clustered MCP, hybrid TLS and Prometheus ingestion.
+- [2026-12-08 MCP Events](2026-12-08-events.md): source-built control plane and Gateway, real Redpanda topics, cursor resume, publishing, Resource listening and signed callback.
 - [2026-11-20 Web UI Quick Start on 1.2.1](../product-baseline.md#web-ui-quick-start-follow-up-2026-11-20): browser replay of the local HTTP import fix through a live MCP forecast call.
 - [2026-10-21 Kubernetes / charts 0.0.16](2026-10-21-kubernetes-0.0.16.md): published-artifact installation, clustered sessions, MCP backend dispatch, TLS/UI/admission, HPA and remaining full-page checks.
 - [2026-10-20 runtime 1.1.0](2026-10-20-runtime-1.1.0.md): scoped live Docker/CLI/API/browser replay, corrected procedure errors, discovery-stream interruption, and outstanding external-infrastructure checks.
