@@ -9,6 +9,9 @@ permissions:
   contents: read
   issues: write
 
+env:
+  ISSUE_SEARCH: 'agentdocsspec.com score dropped in:title'
+
 jobs:
   check:
     runs-on: ubuntu-26.04
@@ -51,19 +54,58 @@ jobs:
             echo "### Failing / warning checks"
             jq -r '.results[] | select(.status == "fail" or .status == "warn") | "- **\(.id)** (\(.category), \(.status)): \(.message)"' afdocs-result.json
             echo
+            # Per-check details: the URLs that failed, plus fetch-error and
+            # rate-limit counts, so transient failures can be told apart from
+            # real 404s. Entries in `broken` may be strings or objects.
+            echo "### Failing URLs"
+            jq -r '
+              .results[]
+              | select(.status == "fail" or .status == "warn")
+              | select(.details != null)
+              | "#### \(.id)",
+                (if (.details.fetchErrors // null) != null
+                   then "Fetch errors: \(.details.fetchErrors), rate-limited: \(.details.rateLimited // 0)"
+                   else empty end),
+                ((.details.broken // [])[]
+                  | "- " + (if type == "string" then .
+                            else (.url // .link // .href // tojson)
+                                 + (if .status then " → HTTP \(.status)"
+                                    elif .error then " → \(.error)"
+                                    else "" end)
+                            end)),
+                ""
+            ' afdocs-result.json
+            echo
+            echo "Full JSON result: run artifact \`afdocs-result\` on ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo
             echo "Re-run locally: \`npx afdocs check https://reshapr.io --format scorecard\`"
           } > afdocs-body.md
 
-      - name: Open issue on regression
+          # Show the same report on the run page.
+          cat afdocs-body.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload afdocs result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: afdocs-result
+          path: |
+            afdocs-result.json
+            afdocs-body.md
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Open or update issue on regression
         if: steps.afdocs.outputs.regression == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # "documentation" is a shared label already used by unrelated open
           # issues, so dedupe on title text instead of the label.
-          existing=$(gh issue list --search "agentdocsspec.com score dropped in:title" --state open --json number --jq 'length')
-          if [ "$existing" -gt 0 ]; then
-            echo "An open agentdocsspec.com regression issue already exists, skipping."
+          existing=$(gh issue list --search "$ISSUE_SEARCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            echo "Regression issue #$existing already open, adding this run's results."
+            gh issue comment "$existing" --body-file afdocs-body.md
             exit 0
           fi
 
@@ -71,3 +113,14 @@ jobs:
             --title "agentdocsspec.com score dropped to ${{ steps.afdocs.outputs.score }}/100 (${{ steps.afdocs.outputs.grade }})" \
             --label documentation \
             --body-file afdocs-body.md
+
+      - name: Close issue on recovery
+        if: steps.afdocs.outputs.regression == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for n in $(gh issue list --search "$ISSUE_SEARCH" --state open --json number --jq '.[].number'); do
+            echo "Score back to 100/100, closing #$n."
+            gh issue close "$n" --reason completed \
+              --comment "Score is back to 100/100 (A) in ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Closing automatically."
+          done
