@@ -122,5 +122,5 @@ jobs:
           for n in $(gh issue list --search "$ISSUE_SEARCH" --state open --json number --jq '.[].number'); do
             echo "Score back to 100/100, closing #$n."
             gh issue close "$n" --reason completed \
-              --comment "Score is back to 100/100 (A) in ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Closing automatically."
+              --comment "Score is back to 100/100 in ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Closing automatically."
           done
