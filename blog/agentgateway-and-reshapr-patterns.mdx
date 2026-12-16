@@ -1,0 +1,197 @@
+---
+
+title: "Running reShapr behind Agentgateway: three deployment patterns"
+date: 2026-12-16
+slug: agentgateway-and-reshapr-patterns
+authors: [laurent]
+description: "From a plain MCP route to zero-trust OAuth with elicitation and a gateway-only topology: how we wired reShapr and agentgateway on Kubernetes, and what we learned along the way."
+image: /img/blog/agentgateway-reshapr-patterns.png
+tags: [MCP, agentgateway, Kubernetes, OAuth, Elicitation, Security]
+---
+
+![Three deployment patterns for reShapr behind agentgateway](/img/blog/agentgateway-reshapr-patterns.png)
+
+In the [previous post](/blog/agentgateway-and-reshapr), we explained why reShapr and [Agentgateway](https://agentgateway.dev/) are complementary: reShapr builds and 
+runs MCP servers from your APIs, agentgateway governs the traffic going to them. Time to put that into practice.
+
+This post walks through three deployment patterns we tested on Kubernetes, from the simplest route to a zero-trust setup where the gateway is the only thing your 
+users ever see. It is not a step-by-step tutorial: every manifest, script and test procedure lives in the [reShapr community repository](https://github.com/reshaprio/community/tree/main/community-contributions/integrations/agentgateway), with a detailed README. Here, we focus on the *why* and on the traps we fell into, so you don't have to.
+
+<!-- truncate -->
+
+## The setup
+
+Everything runs on a local minikube cluster:
+
+- **agentgateway v1.8.1** in Kubernetes mode. It implements the Gateway API: a `Gateway` named `agentgateway-proxy`, plus agentgateway's own CRDs such as 
+`AgentgatewayBackend` (what is behind a route) and `AgentgatewayPolicy` (what rules apply to it).
+- **reShapr 1.3**, installed with its Helm charts: the control plane, and a proxy that serves the MCP Expositions. Our example service is the [Open-Meteo 
+weather API](https://github.com/open-meteo/open-meteo/), imported from its OpenAPI spec with one `reshapr import` command.
+- **Keycloak**, added for the OAuth patterns, in dev mode behind the NGINX ingress with a self-signed certificate.
+
+Nothing exotic. Installation of each piece follows its own documentation, and the [demo README](https://github.com/reshaprio/community/blob/main/community-contributions/integrations/agentgateway/README.md) lists the exact versions and names we used.
+
+## Pattern 1: a simple MCP route
+
+The first goal is to make a reShapr MCP server reachable through Agentgateway, with no security at all.
+
+```mermaid
+flowchart LR
+  C[MCP client] -->|localhost:8080/mcp-open-meteo| AG[agentgateway]
+  AG -->|Streamable HTTP| RP[reShapr proxy]
+  RP --> API[api.open-meteo.com]
+```
+
+On Kubernetes, Agentgateway does not generate MCP servers: it routes to servers that already exist on the network. That is exactly what reShapr provides. 
+So we declare an `AgentgatewayBackend` with a *static MCP target* pointing to the reShapr proxy Service (`reshapr-proxy.reshapr-proxies:7777`) and to the 
+Exposition path, then an `HTTPRoute` that publishes it under `/mcp-open-meteo`. That's two small YAML documents.
+
+> The **important and interesting** part here is the definition of the `reshapr-open-meteo` target in the `AgentgatewayBackend`: we target the `reshapr-proxy` using ints internal address and port + the path provided by Reshapr when creating the MCP Server.
+> ```yaml
+> - name: reshapr-open-meteo
+>   static:
+>     host: reshapr-proxy.reshapr-proxies.svc.cluster.local
+>     port: 7777
+>     path: /mcp/reshapr/open-meteo-weather-forecast-api-1-0-default
+>     protocol: StreamableHTTP
+>```
+
+At this point, any MCP client can use the weather tools through the gateway. You already get agentgateway's logs, metrics and the possibility to aggregate 
+several MCP servers behind one route. But anyone who can reach the gateway can call the tools.
+
+## Pattern 2: OAuth double validation and elicitation
+
+The second pattern is the one we were really after. It combines two distinct security concerns that are often mixed up:
+
+1. **Who is allowed to call the MCP server?** The user of the agent must present a token from an identity provider the MCP server trusts. Here, a Keycloak 
+realm we called `3rdparty`.
+2. **How does the MCP server call the backend API on behalf of that user?** The backend API has its own identity provider (a second realm, `backend`), and the 
+user must grant access to it. reShapr handles this with an *OAuth elicitation* via MCP [Multiple Round-Trip Requests](https://modelcontextprotocol.io/specification/draft/basic/patterns/mrtr): 
+the MCP server asks the client to open a URL, the user logs in to the backend realm, and reShapr receives the backend token on its callback.
+
+And we wanted **zero trust** on the first concern: agentgateway validates the token at the edge, then forwards it, and reShapr validates the very same token 
+again before doing anything.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as MCP client
+  participant KC as Keycloak
+  participant AG as agentgateway
+  participant RP as reShapr
+  participant API as Backend API
+  C->>KC: log in (realm 3rdparty)
+  C->>AG: tools/call + token
+  AG->>AG: 1st validation
+  AG->>RP: same token
+  RP->>RP: 2nd validation
+  RP-->>C: input_required: please open this URL
+  C->>KC: log in (realm backend), via reShapr's elicitation page
+  KC->>RP: backend token
+  C->>AG: tools/call retry
+  AG->>RP: retry
+  RP->>API: call with backend token
+```
+
+### What Agentgateway does
+
+An `AgentgatewayPolicy` attached to the route enables `jwtAuthentication`: issuer, audience and the JWKS of the `3rdparty` realm. Its `mcp` section makes agentgateway 
+serve the **OAuth protected resource metadata** (RFC 9728) itself. A client without a token gets a 401 pointing to that metadata, discovers Keycloak as the 
+authorization server, runs the OAuth flow, and comes back with a token. MCP Inspector handles all of this out of the box.
+
+Two details matter here. First, after validating the token, agentgateway *removes* the `Authorization` header by default, which is a sane default for a gateway 
+but not what we want. A passthrough` auth policy on the backend puts it back using the `preserveToken` configuration. Second, the metadata is answered by 
+Agentgateway: its well-known URL never reaches reShapr, so no path rewriting is needed.
+
+### What reShapr does
+
+On the reShapr side, the Exposition uses an OAuth configuration plan: same issuer, same JWKS, required scope `mcp:invoke`. The subtle part is the **audience**. 
+By default, reShapr expects the token to be issued for its own public Exposition URL. But behind the gateway, the token is issued for *agentgateway's* URL, and 
+reShapr is called on its internal Service URL. A static audience (`--oauth2StaticAudiences`) set to the agentgateway resource solves it. In the end, four values must 
+be strictly identical: the resource and audience in the Agentgateway policy, the audience mapper in Keycloak, and the static audience in reShapr.
+
+The backend token comes from an **elicitation secret**: reShapr's OAuth client for the `backend` realm, with the authorization endpoint the user's browser will open, 
+and the token endpoint the proxy will call.
+
+### Key configuration points and benefits
+
+Most of this pattern is standard configuration, but a few settings make or break it:
+
+- **Forward the token explicitly.** agentgateway strips the `Authorization` header once it has validated it. A `preserveToken` on the JWT policy is what lets 
+reShapr see the token at all.
+- **Align the audience everywhere.** The public URL of the agentgateway route is the resource the token is issued for. It must be the same value in four places: 
+the resource and the audience of the agentgateway policy, the audience mapper in the identity provider, and the static audience of the reShapr configuration plan.
+- **Keep back-channel calls inside the cluster.** JWKS and token endpoints are called through the identity provider's internal Service, while the issuer and the 
+authorization endpoint stay on its public URL. Pods never have to trust the public certificate, only the user's browser does.
+- **Separate the two identity domains.** The `3rdparty` realm says who may call the MCP server; the `backend` realm says what the backend API accepts. reShapr's 
+elicitation secret is the only bridge between them. We used the same Keycloak for our demo but it could be totally different Identity Providers!
+
+What you get in return:
+
+- **Defense in depth.** A misrouted request, a call that bypasses the gateway, or a forged token is rejected by reShapr even if it got past the edge. No single 
+misconfiguration opens the MCP server.
+- **Standard discovery for MCP clients.** The protected resource metadata served by agentgateway lets any spec-compliant client, MCP Inspector included, find the 
+identity provider and run the OAuth flow on its own, without client-specific setup.
+- **No shared secrets with the backend.** The backend token is granted by the end user, scoped to that user, and held by reShapr only. The MCP client and Agentgateway
+ never see it, and the backend API keeps its own authorization rules.
+- **Clear ownership.** The platform team owns the edge policy, the API team owns the reShapr configuration plan and the backend credentials. Each can change its 
+side without touching the other.
+
+The [README](https://github.com/reshaprio/community/blob/main/community-contributions/integrations/agentgateway/README.md) of the community repository lists the 
+errors you are likely to meet while setting this up (self-signed certificates, incomplete Keycloak user profiles, token lifetime, client secrets) and how to fix them.
+
+We also tested everything with the **MCP 2026-07-28** protocol revision, which drops `initialize` and sessions in favor of a stateless `server/discover`. 
+Both projects handle it, and the elicitation retry works as the spec describes: the client calls the tool again with `inputResponses` and the opaque `requestState` 
+it received.
+
+
+## Pattern 3: the gateway as the only entry point
+
+Pattern 2 works, but it left us with one thing we did not like: the reShapr proxy still needed its own public Ingress. The user's browser must reach reShapr's 
+elicitation pages (the form and the OAuth callback), so the proxy had to be exposed next to the gateway. Two entry points means two things to secure, monitor and 
+explain to your security team.
+
+The fix turned out to be simple, because those pages are plain HTTP:
+
+```mermaid
+flowchart LR
+  C[MCP client] -->|/mcp-open-meteo<br/>JWT required| AG[agentgateway]
+  B[User browser] -->|/elicitation/*<br/>no JWT| AG
+  B -->|login| KC[Keycloak]
+  AG --> RP[reShapr proxy<br/>internal only]
+  RP --> API[Backend API]
+```
+
+- A second `HTTPRoute` on agentgateway sends `/elicitation/` to the reShapr proxy Service. It is deliberately **separate** from the MCP route: the browser carries 
+no bearer token on these pages, so the JWT policy must not apply. reShapr protects its callback with a signed `state` parameter.
+- The reShapr proxy is told that its public address is now the gateway's (`gateway.fqdns` in its Helm chart), so the elicitation URLs it hands to MCP clients point 
+to agentgateway.
+- The OAuth redirect URI in Keycloak's `backend` realm moves to the gateway's address, and the reShapr Ingress is removed.
+
+Now MCP clients and browsers only know one address: the gateway. Only the identity provider remains public, which is expected. The reShapr proxy becomes an internal 
+service, just like any other backend in your cluster. This is the topology we recommend for production.
+
+### What this buys you in terms of security
+
+On top of the defense in depth brought by pattern 2, moving to a single entry point brings concrete gains:
+
+- **A smaller attack surface.** Only two things are reachable from outside the cluster: the gateway and the identity provider. The reShapr proxy, its MCP endpoints 
+and its elicitation pages have no public address of their own; nobody can reach them without going through Agentgateway's routes and policies.
+- **One place to enforce and audit.** Every MCP call and every elicitation page view crosses the gateway, so rate limits, authorization rules, access logs and 
+traces apply uniformly. There is no side door that would skip them.
+- **The proxy can be locked down at the network level.** Since its only legitimate client is now Agentgateway, a Kubernetes `NetworkPolicy` can allow traffic to the 
+reShapr proxy from the gateway's namespace only. Even a compromised workload elsewhere in the cluster can no longer call the MCP endpoints directly.
+- **Fewer certificates and DNS names to manage.** Removing the reShapr Ingress removes one TLS certificate, one host name and one set of CORS and redirect rules to 
+keep in sync.
+
+## Where to go from here
+
+All the files are in the [community repository](https://github.com/reshaprio/community/tree/main/community-contributions/integrations/agentgateway): the Keycloak 
+setup script, agentgateway manifests for each pattern, reShapr CLI commands, and a test script that walks through every step of the OAuth and elicitation flow 
+with `curl`, including the negative cases (no token, tampered token, bypassing the gateway).
+
+A few ideas we did not explore yet: aggregating several reShapr Expositions and third-party MCP servers behind a single Agentgateway route, CEL-based authorization 
+per tool, and agentgateway's OIDC policy to require a logged-in user on the elicitation pages.
+
+In the next and last post of this series, we add OpenTelemetry to the picture: one trace from the MCP client to the backend API, across agentgateway and reShapr, 
+and a look at how much time each layer actually costs.

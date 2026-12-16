@@ -1,0 +1,127 @@
+---
+title: "One trace from agent to API: observing Agentgateway and reShapr with OpenTelemetry"
+date: 2026-12-17
+slug: agentgateway-and-reshapr-opentelemetry
+authors: [laurent]
+description: "We connected agentgateway and reShapr to OpenTelemetry and followed a single MCP tool call from the client to the backend API. Here is what the trace shows, and what two layers really cost."
+image: /img/blog/agentgateway-reshapr-opentelemetry.png
+tags: [MCP, agentgateway, OpenTelemetry, Observability, Tracing, Performance, Kubernetes]
+---
+
+![One OpenTelemetry trace across agentgateway, reShapr and the backend API](/img/blog/agentgateway-reshapr-opentelemetry.png)
+
+In the [first post](/blog/agentgateway-and-reshapr) of this series, we argued that production setups will very likely want both [Agentgateway](https://agentgateway.dev/) 
+and reShapr: one to govern agent traffic, the other to build and run MCP servers from your APIs. In the [second one](/blog/agentgateway-and-reshapr-patterns), we deployed them 
+together, up to a zero-trust OAuth setup where the gateway is the only entry point.
+
+Two layers raise two fair questions from anyone who has to run them. *When something goes wrong, can I see where?* And *how much latency does the extra hop add?* 
+[OpenTelemetry](https://opentelemetry.io/) answers both, and this last post shows how.
+
+<!-- truncate -->
+
+## What we wanted to see
+
+The goal was simple: a single trace, under a single trace id, covering the whole path of an MCP tool call.
+
+```mermaid
+flowchart LR
+  C[MCP client] --> AG[agentgateway]
+  AG -->|traceparent| RP[reShapr proxy]
+  RP -->|traceparent| API[api.open-meteo.com]
+  AG -->|OTLP/HTTP| COL[OTEL Collector]
+  RP -->|OTLP/gRPC| COL
+  COL --> J[Jaeger]
+```
+
+Both projects speak [OpenTelemetry](https://opentelemetry.io/) natively and propagate the W3C `traceparent` header, so in theory there is nothing to integrate. 
+In practice, there were three switches to find. All files are in the [community repository](https://github.com/reshaprio/community/tree/main/community-contributions/integrations/agentgateway), 
+under `04-observability`.
+
+## Setting it up
+
+We start from the setup of the previous post; the [demo README](https://github.com/reshaprio/community/blob/main/community-contributions/integrations/agentgateway/README.md) 
+has the installation commands and a dedicated observability section with the manifests and test scripts.
+
+**A collector in the middle.** We deployed an OpenTelemetry Collector and a [Jaeger](https://www.jaegertracing.io/) instance in an `observability` namespace. Jaeger v2 accepts 
+OTLP directly, so the collector is not strictly required for traces. We kept it anyway: reShapr also emits OTLP metrics and logs, which Jaeger does not store, and the collector 
+gives both components one stable endpoint. Moving to Tempo, Grafana or a SaaS backend later only touches the collector configuration.
+
+**agentgateway: don't forget sampling.** Tracing is enabled with a `frontend.tracing` section in an `AgentgatewayPolicy` attached to the Gateway, pointing to the collector. 
+The trap: by default, Agentgateway only traces requests that *arrive* with a sampled `traceparent`. Most MCP clients, MCP Inspector included, send none, so nothing showed up until
+we set `randomSampling: "true"` (100% for a lab, a fraction in production). We also added two span attributes taken from the validated JWT, `enduser.id` and `enduser.client_id`, 
+so every trace says who called.
+
+For each MCP request, Agentgateway creates an outgoing span per target and injects its own `traceparent` into the request it sends to reShapr. It also copies it into the MCP 
+message's `_meta`, for servers that look there.
+
+**reShapr: turn the SDK on.** The reShapr proxy is a Quarkus application with OpenTelemetry built in: W3C propagation, a parent-based sampler, and spans around tool execution 
+and backend calls. The Helm chart, however, ships with the SDK disabled. Four `QUARKUS_OTEL_*` environment variables turn it on and point it to the collector. The only subtlety 
+is Helm itself: `extraEnv` is a list, and a values file that redefines it silently replaces every other variable, including the backend OAuth client secret from our previous post. 
+The script in the repository merges the variables into the current values instead.
+
+Because reShapr's sampler follows its parent, it simply honors Agentgateway's decision. Sample at the edge, and the whole chain follows.
+
+## The result
+
+![An end-to-end trace in Jaeger: agentgateway, then reShapr, then the backend call](/img/blog/jaeger-end-to-end-trace.png)
+
+One trace, two services, five spans, and the whole story of a `get_v1_forecast` tool call:
+
+| Span | Service | What it covers | Starts at | Duration |
+|---|---|---|---|---|
+| `tools/call` | _agentgateway_ | The client's request, JWT validation and authorization included | 0 ms | 85.0 ms |
+| `tools/call mcp-open-meteo-target_get_v1_forecast` | _agentgateway_ | The outgoing MCP call to the reShapr target | 0.18 ms | 84.8 ms |
+| `POST /mcp/{organizationId}/{expositionName}` | _reshapr-proxy_ | reShapr receiving the call, token validated again | 0.818 ms | 84.1 ms |
+| `ToolCallExecutor.execute` | _reshapr-proxy_ | Turning the MCP tool call into an API request | 1.82 ms | 82.0 ms |
+| `ProxyService.doCallBackend` | _reshapr-proxy_ | The HTTP call to `api.open-meteo.com` | 2.26 ms | 81.5 ms |
+
+Each span carries the attributes you would expect. On the Agentgateway side: `mcp.method.name`, `mcp.target` and `gen_ai.tool.name`, which recent Jaeger versions pick up in their 
+GenAI view. On the reShapr side: the `organization` and `exposition` on the server span, and the exact backend URL on the client span. Both services also report their Kubernetes 
+resource attributes (namespace, pod, node), so you can jump from a slow span to the pod that produced it. Searching Jaeger by `enduser.id` gives you every tool call made by a 
+given user, across both layers.
+
+One thing to know about the OAuth elicitation flow: with the **MCP 2026-07-28 protocol**, the first `tools/call` (which returns `input_required`) and its retry are two independent 
+HTTP requests. Without a client-side `traceparent`, they produce two traces. Our test script reuses the same trace id for both, which makes the whole conversation readable as one 
+story, human login included.
+
+## Where does the time go?
+
+The trace above answers the latency question better than any argument:
+
+- **The backend API takes 81.5 ms out of 85.0 ms, or 96% of the call.** Open-Meteo is a public API on the internet, and this is the part neither Agentgateway nor reShapr can 
+make faster.
+- **Both layers together take about 3.5 ms.** Roughly 2.3 ms on the way in, between agentgateway receiving the request and reShapr calling the backend, and about 1.2 ms on the 
+way out.
+- **reShapr accounts for about 2.6 ms of it.** It receives the call at 0.82 ms and calls the backend at 2.26 ms: 1.4 ms to validate the token a second time, resolve the tool and 
+build the API request. Once the backend has answered, it spends about 1.2 ms shaping the response and sending it back.
+- **Agentgateway and the in-cluster hop account for less than 1 ms.** agentgateway's own processing before forwarding, JWT validation and authorization policy included, takes 
+under 0.2 ms. The Rust data plane lives up to its reputation.
+
+These numbers are consistent with what we measure on reShapr itself, in a more controlled setting. We built a dedicated benchmark infrastructure for the proxy 
+([reshapr#349](https://github.com/reshaprio/reshapr/issues/349)), measuring end-to-end tool calls for OpenAPI, GraphQL and gRPC services, at constant load and at maximum throughput, 
+with small, medium and large payloads. For OpenAPI tools ([reshapr#358](https://github.com/reshaprio/reshapr/issues/358)), at a nominal load of 150 requests per second, the median 
+tool call takes between 1.0 and 1.6 ms depending on payload size, with a p95 between 2.2 and 2.7 ms. At full speed, a single proxy serves around 37,500 requests per second with 
+small payloads and about 21,500 with medium ones, with zero failed requests and a resident memory around 500 MiB. The optimization round tracked in that issue raised throughput 
+by about 50% without degrading p95 latency.
+
+In other words, the 2.6 ms reShapr adds in our trace, second token validation included, are in line with the benchmark: the proxy is not where your agent's latency comes from.
+
+> A single trace on a minikube cluster is not a benchmark, and absolute numbers will vary with your hardware, your network and your sampling rate. The proportions are what matter:
+ **two layers of security and governance cost about 4% of a fast public API call**, and the trace shows you exactly where those milliseconds go.
+
+## Back to the question: one or both?
+
+In the first post, we concluded that you probably need both in production. The trace makes that conclusion concrete in three ways.
+
+**The cost is visible, and small.** The usual objection to "two layers" is latency. With end-to-end tracing, it is no longer a matter of opinion: each layer reports its own share, 
+and in our tests both layers together cost about 3.5 ms, next to 81.5 ms for the backend API.
+
+**Two layers do not mean two blind spots.** Because both projects propagate [W3C trace context](https://www.w3.org/TR/trace-context/) and speak [OTLP](https://opentelemetry.io),
+you get one trace and one place to look, not two siloed dashboards. The gateway team and the API team look at the same trace, each at their own spans.
+
+**Each layer stays independently observable, and independently owned.** When a tool call is slow, the trace tells you immediately whether to look at the gateway policies, at reShapr's 
+tool configuration, or at the backend API. That is the practical benefit of separating the front door from the factory: clear responsibilities, now with clear evidence.
+
+This series started with a question we often hear: *"Agentgateway or reShapr?"* After deploying, securing and tracing them together, our answer has not changed, but it now comes with 
+manifests, a test suite and a trace to back it up. Everything is in the [community repository](https://github.com/reshaprio/community/tree/main/community-contributions/integrations/agentgateway). 
+Try it, break it, and tell us what you find.
