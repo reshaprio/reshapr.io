@@ -1,0 +1,141 @@
+---
+title: "Agentgateway vs. reShapr? You probably need both in production"
+date: 2026-12-15
+slug: agentgateway-and-reshapr
+authors: [laurent]
+description: "We are often asked how reShapr compares to agentgateway. The short answer: they do different jobs, they speak plain MCP to each other, and most production setups will want both."
+image: /img/blog/agentgateway-vs-reshapr.png
+tags: [MCP, agentgateway, Gateway, Architecture, Kubernetes, AI Agents]
+---
+ 
+![agentgateway and reShapr: two layers, one MCP stack](/img/blog/agentgateway-vs-reshapr.png)
+ 
+"How does reShapr compare to [Agentgateway](https://agentgateway.dev/)?" It is one of the questions we hear most often from teams evaluating 
+reShapr. It is a fair question: both projects are open source, both are cloud native, both sit somewhere between your AI agents and your 
+systems, and both talk MCP. If you squint, they look like the same box on an architecture diagram.
+ 
+They are not. After spending some time running them together on Kubernetes, our answer has become simple: **they do different jobs, and in 
+production you will very likely want both.** This post explains why.
+ 
+<!-- truncate -->
+ 
+## First, the naming problem
+ 
+Part of the confusion comes from vocabulary, and we are partly to blame for it.
+ 
+[Agentgateway](https://agentgateway.dev/) calls itself a *gateway*, and the pods it runs on Kubernetes are called `agentgateway-proxy`. reShapr 
+has a *control plane* and a *proxy* (the `reshapr-proxy` component), which you deploy into *gateway groups*. Others in the ecosystem use *MCP 
+runtime*, *MCP server host* or *AI gateway* for overlapping things. Everybody sits "in the request path", everybody "proxies" something, so 
+the words stop helping.
+ 
+A more useful way to tell them apart is to ask one question: **what is on the other side of the box?**
+ 
+- On the other side of **Agentgateway**, there are MCP servers, A2A agents and LLM providers that *already exist*. agentgateway's job is to 
+govern the traffic going to them.
+- On the other side of **reShapr**, there are plain REST, GraphQL and gRPC APIs, and event-driven APIs described with AsyncAPI, that *are not 
+MCP servers yet*. reShapr's job is to turn them into good MCP servers, and to run them.
+ 
+One is a front door. The other is a factory with its own runtime. That difference drives everything else.
+ 
+## What Agentgateway is great at
+ 
+Agentgateway is an AI-native data plane, written in Rust, now hosted by the Agentic AI Foundation under the Linux Foundation.
+On Kubernetes, it implements the [Gateway API](https://agentgateway.dev/docs/kubernetes/latest/documentation/about/gateway-api/) and adds its
+own CRDs (`AgentgatewayBackend`, `AgentgatewayPolicy`, and friends). It covers a broad set of concerns, all about traffic:
+ 
+- **Transport and federation**: MCP over Streamable HTTP or SSE, A2A, and aggregation of several MCP servers behind one virtual endpoint.
+- **Security at the edge**: JWT validation, OAuth protected resource metadata for MCP clients, CEL-based authorization down to individual tools,
+[rate limiting](https://agentgateway.dev/docs/kubernetes/latest/documentation/mcp/rate-limit/).
+- **LLM and inference routing**: one entry point for OpenAI, Anthropic, Gemini, Bedrock, Vertex or self-hosted models, with failover.
+- **Guardrails and observability**: request and response [guardrails](https://agentgateway.dev/docs/kubernetes/latest/documentation/mcp/guardrails/about/),
+and OpenTelemetry traces with MCP-aware attributes.
+ 
+If your organization wants a single, consistent entry point for everything agents talk to, agentgateway is a very strong candidate.
+ 
+## What reShapr is great at
+ 
+reShapr is scoped on purpose: it is the layer that turns existing APIs into MCP servers worth giving to an agent, and that manages them over 
+time.
+ 
+- **Generation from specs**: import an OpenAPI, GraphQL or gRPC/Protobuf definition and get an MCP server, no code required.
+- **Events, not just requests**: import an AsyncAPI 3 document and reShapr turns its channels into [MCP Events](https://reshapr.io/docs/explanations/mcp-events), 
+following the official MCP Events extension. Agents can poll, stream or receive webhooks for business events (an order created, a payment 
+failed), and publish commands as regular tools. Kafka is supported today ([how-to](https://reshapr.io/docs/how-to-guides/expose-kafka-events)).
+- **Shaping the tools**: select the operations you expose, rename and describe them, [filter and compact responses](https://reshapr.io/docs/explanations/context-control) 
+to save tokens, or write custom tools ([declarative or scripted](https://reshapr.io/docs/how-to-guides/build-scripted-custom-tool)) that 
+combine several API calls into one agent action.
+- **Lifecycle**: versioned services, [configuration plans and expositions](https://reshapr.io/docs/explanations/configuration-and-exposition), 
+so the same API can be exposed several ways and evolve without breaking clients.
+- **The backend side of security**: reShapr holds the credentials needed to call your APIs (encrypted secrets, OAuth client credentials) and 
+can run an OAuth [*elicitation* flow](https://reshapr.io/docs/how-to-guides/security/backend-auth-and-elicitation) flow so that the end user 
+grants access to the backend API from their own browser.
+ 
+reShapr also [validates OAuth tokens](https://reshapr.io/docs/how-to-guides/security/oauth) on the MCP side, has quotas, multi-tenancy and its 
+own observability. That is useful, but it is not trying to  be your organization's AI traffic gateway, and it does not route LLM calls.
+ 
+## "But Agentgateway also does OpenAPI to MCP!"
+ 
+This is the one genuine overlap, and it deserves a precise answer.
+ 
+The [standalone version of Agentgateway](https://agentgateway.dev/docs/standalone/latest/integrations/mcp/servers/openapi/) can take an OpenAPI 
+schema and expose its operations as MCP tools. It is a handy shortcut. While running agentgateway on Kubernetes, though, we noticed that this option is not available there: the `AgentgatewayBackend` CRD and the xDS messages between the controller and the proxy only know about Streamable HTTP and SSE targets. On Kubernetes, agentgateway expects MCP servers to already exist as network services.
+ 
+We read that as a sensible design choice rather than a gap. A Gateway API controller routes to Services; it is not the natural place to store, 
+validate and version application artifacts like API specifications. Even in standalone mode, the bridge has no notion of tool curation, 
+versioning, GraphQL or gRPC. For Agentgateway, OpenAPI to MCP is a convenience feature. For reShapr, it is the whole product.
+ 
+## Side by side
+ 
+| | Agentgateway | reShapr |
+|---|---|---|
+| Main job | Govern traffic to agents, MCP servers and LLMs | Build, shape and run MCP servers from existing APIs |
+| What is behind it | Existing MCP servers, A2A agents, LLM providers | REST, GraphQL, gRPC and AsyncAPI APIs |
+| API to MCP | OpenAPI bridge (standalone only) | OpenAPI, GraphQL, gRPC, with curation and versioning |
+| Event-driven APIs | No AsyncAPI-based generation | AsyncAPI to MCP Events (poll, stream, webhook) |
+| Tool shaping | Policies and guardrails on requests and responses | Tool selection, output filtering, custom and scripted tools |
+| Client-facing auth | JWT, OAuth metadata, CEL authorization, rate limiting | OAuth/JWT, API keys, quotas |
+| Backend-facing auth | Policies on the route | Encrypted backend secrets, OAuth elicitation for end users |
+| LLM / A2A routing | Yes | Out of scope |
+| Kubernetes | Gateway API controller and CRDs | [Operator, CRDs and Helm charts](https://reshapr.io/docs/references/kubernetes-apis) |
+| License | Apache 2.0, hosted by the AAIF | Apache 2.0 |
+ 
+## Why production setups need both
+ 
+Because both speak standard MCP, combining them takes no special integration: reShapr exposes an MCP endpoint, and agentgateway routes to it like to any other MCP server. Here is the shape we ended up with:
+ 
+```mermaid
+flowchart LR
+    A[AI agents and MCP clients] --> AG
+    subgraph AG[agentgateway]
+      direction TB
+      G1[JWT validation, authorization,<br/>rate limiting, guardrails, tracing]
+    end
+    AG --> R
+    AG --> O[Other MCP servers]
+    AG --> L[LLM providers]
+    subgraph R[reShapr]
+      direction TB
+      R1[Generated MCP servers,<br/>custom tools, backend secrets,<br/>OAuth elicitation]
+    end
+    R --> API1[REST APIs]
+    R --> API2[GraphQL APIs]
+    R --> API3[gRPC services]
+    R --> API4[Event brokers<br/>via AsyncAPI]
+```
+ 
+Three reasons make this more than a nice diagram.
+ 
+**One front door, many kinds of servers.** Your agents will not only use MCP servers generated by reShapr. They will also use vendor MCP servers, in-house servers and LLMs. A single gateway gives you one place for identity, authorization, rate limits and audit, whatever sits behind it.
+ 
+**Defense in depth, without extra plumbing.** In our tests, agentgateway validates the user's token at the edge and forwards it, and reShapr validates the very same token again before calling anything. A misconfigured route or a call that bypasses the gateway still hits a wall. Then reShapr uses its own elicitation flow to get a *separate* token for the backend API, from a different identity realm. Each layer only holds the secrets it needs.
+ 
+**Independent lifecycles.** The platform team upgrades and patches the gateway. API teams publish new versions of their MCP servers in reShapr. Neither has to wait for the other, and either layer could be replaced tomorrow, precisely because the contract between them is plain MCP.
+ 
+Can you run one without the other? Sure. reShapr alone is perfectly fine for a team exposing a few APIs to its own agents, with its built-in OAuth and quotas. agentgateway alone is perfectly fine if all your MCP servers already exist and are already well designed. But the day you have many APIs to turn into tools *and* many agents to govern, you are running both jobs, and it is better to use a tool built for each.
+ 
+## Coming next
+ 
+This post is the first of a short series. In the next one, we walk through the deployment patterns we tested on Kubernetes, from a simple MCP server to OAuth double validation with elicitation, and we share the configuration files in the [reShapr community repository](https://github.com/reshaprio/community/tree/main/community-contributions/integrations/agentgateway). In the third one, we connect both projects to OpenTelemetry, look at a single trace that crosses agentgateway, reShapr and the backend API, and measure where the time actually goes.
+ 
+If you are evaluating both and want to discuss your architecture, come and talk to us on [Discord](https://discord.gg/KyDUdam34h) or open a discussion on GitHub.
+ 
