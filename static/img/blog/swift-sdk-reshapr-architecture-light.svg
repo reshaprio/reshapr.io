@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1672 941" width="1672" height="941" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrFlow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#63BBB6"/></marker>
+    <marker id="arrCross" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4F46E5"/></marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#221D1D" flood-opacity="0.06"/></filter>
+  </defs>
+  <rect width="1672" height="941" fill="#F7F6F6"/>
+
+  <text x="72" y="100" font-size="40" font-weight="700" fill="#221D1D">How a Swift app reaches an existing API</text>
+  <text x="72" y="140" font-size="22" fill="#636161">Swift SDK 1.0 client, reShapr MCP runtime, your REST API. No MCP server written in Swift.</text>
+
+  <g filter="url(#shadow)">
+    <rect x="72" y="400" width="250" height="130" rx="12" fill="#FFFFFF" stroke="#63BBB6"/>
+  </g>
+  <text x="96" y="446" font-size="24" font-weight="700" fill="#221D1D">Swift app</text>
+  <text x="96" y="476" font-size="17" fill="#636161">MCP Swift SDK 1.0</text>
+  <text x="96" y="504" font-size="15" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="#1F807B">HTTPClientTransport</text>
+  <path d="M322,465 L420,465" stroke="#63BBB6" stroke-width="2.5" fill="none" marker-end="url(#arrFlow)"/>
+  <text x="371" y="440" font-size="16" text-anchor="middle" fill="#636161">MCP</text>
+  <text x="371" y="492" font-size="16" text-anchor="middle" fill="#636161">2026-07-28</text>
+
+  <rect x="430" y="200" width="740" height="540" rx="16" fill="#F2F4F3" stroke="#63BBB6" stroke-width="1.5" stroke-dasharray="8,6"/>
+  <text x="458" y="240" font-size="22" font-weight="700" fill="#221D1D">reShapr</text>
+  <text x="560" y="240" font-size="15" letter-spacing="1.5" fill="#636161">RUNTIME</text>
+
+  <g filter="url(#shadow)">
+    <rect x="460" y="270" width="680" height="230" rx="12" fill="#FFFFFF" stroke="#63BBB6"/>
+  </g>
+  <text x="488" y="312" font-size="24" font-weight="700" fill="#221D1D">Open-Meteo Service</text>
+  <rect x="880" y="288" width="236" height="34" rx="17" fill="#E6F4F3"/>
+  <text x="998" y="311" font-size="15" text-anchor="middle" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="#1F807B">exposition: open-meteo</text>
+
+  <rect x="488" y="340" width="624" height="52" rx="8" fill="#F7F6F6" stroke="#E6E6E5"/>
+  <text x="508" y="373" font-size="18" font-weight="700" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="#221D1D">get_v1_forecast</text>
+  <rect x="740" y="352" width="140" height="28" rx="14" fill="#CCFBF1"/>
+  <text x="810" y="372" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" fill="#0F766E">DECLARATIVE</text>
+  <text x="896" y="373" font-size="16" fill="#636161">23 params from OpenAPI</text>
+
+  <rect x="488" y="406" width="624" height="52" rx="8" fill="#F7F6F6" stroke="#E6E6E5"/>
+  <text x="508" y="439" font-size="18" font-weight="700" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="#221D1D">Mcp-Method</text>
+  <rect x="740" y="418" width="140" height="28" rx="14" fill="#E0E7FF"/>
+  <text x="810" y="438" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" fill="#4338CA">CHECKED</text>
+  <text x="896" y="439" font-size="16" fill="#636161">Must mirror the body</text>
+
+  <g filter="url(#shadow)">
+    <rect x="460" y="530" width="680" height="180" rx="12" fill="#FFFFFF" stroke="#E6E6E5"/>
+  </g>
+  <text x="488" y="572" font-size="24" font-weight="700" fill="#221D1D">Governance</text>
+  <text x="488" y="610" font-size="18" fill="#636161">API key or OAuth 2.0 bearer JWT, RFC 9728 metadata</text>
+  <text x="488" y="642" font-size="18" fill="#636161">Backend credentials kept in the runtime</text>
+  <text x="488" y="674" font-size="18" fill="#636161">Audit and operation filters in the Configuration Plan</text>
+
+  <path d="M1140,385 C1200,385 1210,330 1280,330" stroke="#63BBB6" stroke-width="2.5" fill="none" marker-end="url(#arrFlow)"/>
+  <text x="1230" y="418" font-size="16" text-anchor="middle" fill="#636161">REST +</text>
+  <text x="1230" y="438" font-size="16" text-anchor="middle" fill="#636161">backend key</text>
+  <g filter="url(#shadow)">
+    <rect x="1290" y="275" width="310" height="110" rx="12" fill="#FFFFFF" stroke="#E6E6E5"/>
+  </g>
+  <text x="1314" y="325" font-size="24" font-weight="700" fill="#221D1D">Your REST API</text>
+  <text x="1314" y="355" font-size="18" fill="#636161">existing OpenAPI contract</text>
+
+  <path d="M1280,640 C1220,640 1210,640 1150,640" stroke="#4F46E5" stroke-width="2.5" stroke-dasharray="6,6" fill="none" marker-end="url(#arrCross)"/>
+  <text x="1215" y="618" font-size="16" text-anchor="middle" fill="#4F46E5">JWKS</text>
+  <g filter="url(#shadow)">
+    <rect x="1290" y="585" width="310" height="110" rx="12" fill="#FFFFFF" stroke="#E6E6E5"/>
+  </g>
+  <text x="1314" y="635" font-size="24" font-weight="700" fill="#221D1D">Authorization Server</text>
+  <text x="1314" y="665" font-size="18" fill="#636161">Keycloak, Entra ID, Okta</text>
+
+  <path d="M197,530 L197,830 L1445,830 L1445,695" stroke="#4F46E5" stroke-width="2.5" stroke-dasharray="6,6" fill="none" marker-end="url(#arrCross)" transform="translate(0,0)"/>
+  <text x="820" y="815" font-size="16" font-weight="700" text-anchor="middle" fill="#4F46E5">OAuth 2.1: the app gets its token from your Authorization Server</text>
+</svg>
