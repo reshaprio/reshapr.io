@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1672 941" width="1672" height="941" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrFlow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{{flow}}"/></marker>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="{{shadow}}" flood-opacity="{{shadowOpacity}}"/></filter>
+  </defs>
+  <rect width="1672" height="941" fill="{{bg}}"/>
+  <text x="836" y="230" font-size="84" font-weight="700" text-anchor="middle" fill="{{title}}">Swift MCP SDK 1.0 + reShapr</text>
+  <text x="836" y="300" font-size="34" text-anchor="middle" fill="{{muted}}">From an existing API to a Swift MCP client</text>
+  <rect x="582" y="345" width="508" height="44" rx="22" fill="{{badgeBg}}"/>
+  <text x="836" y="376" font-size="22" text-anchor="middle" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{badgeText}}">MCP 2026-07-28, stateless</text>
+  <g filter="url(#shadow)"><rect x="86" y="500" width="400" height="190" rx="16" fill="{{card}}" stroke="{{cardActiveBorder}}" stroke-width="2"/></g>
+  <text x="118" y="565" font-size="34" font-weight="700" fill="{{text}}">Swift app</text>
+  <text x="118" y="605" font-size="22" fill="{{muted}}">MCP Swift SDK 1.0</text>
+  <text x="118" y="645" font-size="20" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{badgeText}}">HTTPClientTransport</text>
+  <g filter="url(#shadow)"><rect x="636" y="500" width="400" height="190" rx="16" fill="{{card}}" stroke="{{cardActiveBorder}}" stroke-width="2"/></g>
+  <text x="668" y="565" font-size="34" font-weight="700" fill="{{text}}">reShapr</text>
+  <text x="668" y="605" font-size="22" fill="{{muted}}">MCP runtime</text>
+  <text x="668" y="645" font-size="20" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{badgeText}}">exposition: open-meteo</text>
+  <g filter="url(#shadow)"><rect x="1186" y="500" width="400" height="190" rx="16" fill="{{card}}" stroke="{{cardBorder}}" stroke-width="2"/></g>
+  <text x="1218" y="565" font-size="34" font-weight="700" fill="{{text}}">Your REST API</text>
+  <text x="1218" y="605" font-size="22" fill="{{muted}}">existing OpenAPI contract</text>
+  <text x="1218" y="645" font-size="20" font-family="'JetBrains Mono', Menlo, Monaco, monospace" fill="{{badgeText}}">api.open-meteo.com</text>
+  <path d="M486,595 L626,595" stroke="{{flow}}" stroke-width="3" fill="none" marker-end="url(#arrFlow)"/>
+  <path d="M1036,595 L1176,595" stroke="{{flow}}" stroke-width="3" fill="none" marker-end="url(#arrFlow)"/>
+  <text x="836" y="790" font-size="26" text-anchor="middle" fill="{{muted}}">No MCP server written in Swift. Identity and backend secrets stay in your infrastructure.</text>
+</svg>

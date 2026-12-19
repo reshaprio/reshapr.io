@@ -1,0 +1,271 @@
+---
+title: "Swift MCP SDK 1.0 and reShapr: From an Existing API to a Swift MCP Client in 13 Lines"
+date: 2026-12-19
+authors:
+  - yacine
+description: "The Swift SDK for MCP reached Tier 1 and 1.0. We connected it to a reShapr MCP endpoint over the 2026-07-28 stateless protocol: no MCP server written in Swift, one API contract imported, and a 13-line client that calls it."
+image: /img/blog/swift-sdk-reshapr-hero-light.png
+imageDark: /img/blog/swift-sdk-reshapr-hero-dark.png
+tags: [MCP, Swift, Apple, SDK, OAuth, API, Enterprise, Governance, AI Agents]
+---
+
+import ThemedImage from '@theme/ThemedImage';
+
+<figure style={{textAlign: 'center', margin: '1.5rem 0'}}>
+
+<ThemedImage
+  alt="A Swift app uses the MCP Swift SDK to call a reShapr MCP runtime over MCP 2026-07-28, stateless, and reShapr calls the existing REST API described by an OpenAPI contract. No MCP server is written in Swift."
+  sources={{
+    light: '/img/blog/swift-sdk-reshapr-hero-light.png',
+    dark: '/img/blog/swift-sdk-reshapr-hero-dark.png',
+  }}
+/>
+
+</figure>
+
+On December 17, the MCP maintainers announced that the [Swift SDK is now a Tier 1 SDK](https://blog.modelcontextprotocol.io/posts/swift-sdk-tier-1/), released as 1.0, with full support for the `2026-07-28` specification. It is maintained with Apple and runs on macOS, iOS, iPadOS, tvOS, watchOS, visionOS and Linux.
+
+For a team building on Apple platforms, the next question is practical: **where do the MCP servers come from?** Your app can now speak MCP, but the APIs your business already runs do not.
+
+This post shows one answer. We kept the Swift side to **a client**, let [reShapr](https://reshapr.io) provide **the MCP server from an existing API contract**, and checked what the two do together on the same protocol version.
+
+{/* truncate */}
+
+> Can a Swift app call an existing REST API as an MCP tool, without writing an MCP server in Swift?
+
+## Two layers, one protocol
+
+The Swift SDK and reShapr **do not compete. They sit at different layers.**
+
+| | Swift SDK 1.0 | reShapr |
+|---|---|---|
+| What it is | A library to write MCP clients and servers in Swift | An open source MCP runtime that turns existing APIs into governed MCP tools |
+| Where it runs | Inside your app or Swift service | Next to your APIs, locally, on Kubernetes or hybrid |
+| Input | Your Swift code | OpenAPI, GraphQL, gRPC, AsyncAPI contracts |
+| Strong at | Native client experience, Apple platforms | Turning APIs you already have into MCP, with auth, audit and trimmed responses |
+
+If you write a custom tool in Swift with `addTool`, you own its schema, its handler and its backend call. That is the right choice for logic that lives in your app. It is the wrong place to **re-describe an API that already has a contract**.
+
+## Step 1: Expose the API (no MCP server to write)
+
+We used the public [Open-Meteo](https://open-meteo.com) weather API and its OpenAPI specification, with a local reShapr 1.3.0 started by the CLI ([getting started](/docs/tutorials/getting-started)):
+
+```bash
+reshapr run -r 1.3.0
+reshapr login -u admin -s http://localhost:5555
+
+reshapr import \
+  -u https://raw.githubusercontent.com/open-meteo/open-meteo/1.5.6/openapi/forecast.yml \
+  --be https://api.open-meteo.com
+```
+
+With `--be`, the import creates a Service, a default Configuration Plan and an Exposition, and prints the MCP endpoint:
+
+```text
+Endpoints : localhost:7777/mcp/reshapr/open-meteo-weather-forecast-api-1-0-default
+```
+
+On our machine, with the stack already running, this command returned in **0.6 seconds**. That is a re-import on a warm local stack, so read it as **"no build and deploy step"**, not as a production number.
+
+## Step 2: Call it from Swift
+
+Add the SDK in `Package.swift` (Swift 6.2.3 or later, macOS 15 / iOS 18 or later):
+
+```swift
+.package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", from: "1.0.0")
+```
+
+Then the client. This is the full `main.swift`:
+
+```swift
+import Foundation
+import MCP
+
+let endpoint = URL(string: "http://localhost:7777/mcp/reshapr/open-meteo-weather-forecast-api-1-0-default")!
+
+let client = Client(name: "weather-swift-client", version: "1.0.0")
+let connection = try await client.connect(transport: HTTPClientTransport(endpoint: endpoint))
+print("Connected to \(connection.serverInfo?.name ?? "?") using \(connection.protocolVersion)")
+
+let tools = try await client.listTools().tools
+print("Tools:", tools.map(\.name).joined(separator: ", "))
+
+let result = try await client.callTool(
+    name: "get_v1_forecast",
+    arguments: ["latitude": 48.8566, "longitude": 2.3522, "current": ["temperature_2m", "wind_speed_10m"]])
+for text in result.content.compactMap(\.textValue) { print(text) }
+
+await client.disconnect()
+```
+
+Output of a real run on 2026-12-19 (Swift 6.4.4, Swift SDK 1.0.0, reShapr 1.3.0, response shortened):
+
+```text
+Connected to Open-Meteo Weather Forecast API MCP server using 2026-07-28
+Tools: get_v1_forecast
+{"latitude":48.853382,"longitude":2.355208, ... "current":{"time":"2026-12-19T09:30","interval":900,"temperature_2m":11.3,"wind_speed_10m":18.2}}
+```
+
+Two things to notice. The client and the runtime **negotiated `2026-07-28`** without any configuration. And **the Swift code contains no schema**: the tool name, its parameters and their types came from the OpenAPI contract.
+
+## What reShapr generated for you
+
+The `get_v1_forecast` tool that reShapr serves has **23 input parameters** and a JSON Schema of **13,570 bytes**. That is what you would otherwise describe by hand in `inputSchema`, then keep in sync when the API changes. With reShapr, **re-importing the contract updates the exposed tool**.
+
+That size also shows a real trade-off: a full schema costs context for the model. reShapr lets you select operations in the Configuration Plan and reshape tools and outputs, as measured in [From Context Overload to Context Control](/blog/from-context-overload-to-context-control) and [reShapr vs Official GitHub MCP](/blog/reshapr-vs-official-github-mcp).
+
+## Same Swift client, other API styles
+
+We demonstrated REST, but the Swift code never mentions REST. reShapr turns **OpenAPI, GraphQL, gRPC and AsyncAPI** contracts into MCP tools, and since 1.3.0 it also handles **event streams** (AsyncAPI, with Kafka as the source). For the Swift app, they are all the same thing: an MCP endpoint.
+
+To check, we imported the public **GitHub GraphQL schema** the same way, by URL. GraphQL imports need a service name and version, and we kept only two operations with `--io`:
+
+```bash
+reshapr import \
+  -u https://docs.github.com/public/fpt/schema.docs.graphql \
+  --sn 'GitHub GraphQL' --sv 'blogtest' \
+  --be https://api.github.com/graphql \
+  --io '["repository","viewer"]'
+```
+
+```text
+✅ Import successful!
+Service Type   : GRAPHQL -> https://api.github.com/graphql
+Endpoints      : localhost:7777/mcp/reshapr/github-graphql-blogtest-default
+```
+
+The schema is about 1.6 MB, and the import returned in **1.0 second** on our local stack. Then we ran the same Swift client with one change, the endpoint URL (the tool list is printed with its count here):
+
+```swift
+// Example: the only line that changes
+let endpoint = URL(string: "http://localhost:7777/mcp/reshapr/github-graphql-blogtest-default")!
+```
+
+```text
+Connected to GitHub GraphQL MCP server using 2026-07-28
+Tools: 2 ["repository", "viewer"]
+```
+
+The result is **no change in the Swift client code** and no GraphQL library in the app. It also shows why filtering matters: an unfiltered GitHub GraphQL Service on the same runtime exposes **308 tools**, against **2** here. Select the operations you need when you import (`--io`, see the [CLI reference](/docs/references/cli-commands)). We only listed the tools and did not run GraphQL or event calls from Swift.
+
+**In this check, changing the API type meant importing a contract and changing an endpoint URL, not rewriting the client.** The same should hold for a gRPC Service added later, with the same transport and authentication, but we have not run that.
+
+## Runs on your Mac, too
+
+Swift developers work on a Mac, and reShapr runs there with Apple's own engine. Since 1.2.0, `reshapr run --engine apple` starts the runtime on [apple/container](https://github.com/apple/container), with **one lightweight VM per container and nothing resident when idle**. The Docker engine ran this post's test, so we did not time the Apple engine here. For measurements against Docker Desktop and the current limits, read [reShapr on apple/container](/blog/reshapr-on-apple-container) and the [how-to guide](/docs/how-to-guides/run-on-apple-container).
+
+The consequence for a Swift team is a **fully Apple-native inner loop**: Xcode, a Swift MCP client and a local reShapr runtime on one laptop, then the same contracts on Kubernetes for the shared environments.
+
+## Why the 2026-07-28 spec makes this a good fit
+
+The Tier 1 announcement lists features aimed at servers that sit between clients and APIs. We checked three of them against reShapr 1.3.0.
+
+**Stateless lifecycle (SEP-2575).** The client starts with `server/discover` and no session. Here is the answer from the live endpoint, shortened:
+
+```json
+{
+  "resultType": "complete",
+  "supportedVersions": ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"],
+  "ttlMs": 30000,
+  "cacheScope": "public"
+}
+```
+
+**The discover call needs no session.** Because a stateless call carries what the runtime needs, any instance should be able to answer the next one, which is what you want when you scale out behind a load balancer (we ran a single instance). reShapr keeps session-based mode for clients on `2025-11-25` and earlier, as listed in the [MCP support matrix](/docs/references/mcp-support).
+
+**Cache hints (SEP-2549).** The same response carries `ttlMs` and `cacheScope`. They tell the client how long a list stays fresh. They are hints: per the [MCP support matrix](/docs/references/mcp-support), they do not turn on response caching in the runtime.
+
+**Standard request headers (SEP-2243).** The client sends `Mcp-Method` and `Mcp-Name` so intermediaries can read the intent without parsing JSON. reShapr also checks that they mirror the body (`Mcp-Name` too, per the support matrix; we tested `Mcp-Method`, with a raw `curl` request, not the Swift client). We sent `Mcp-Method: tools/call` with a `tools/list` body:
+
+```json
+{"error":{"code":-32020,"message":"Header 'Mcp-Method' does not match the request body","data":{"expected":"tools/list","received":"tools/call","header":"Mcp-Method"}}}
+```
+
+**A mismatched request is rejected with HTTP 400 and `-32020`.** That check is cheap, and it should let a policy placed in front of the runtime trust the headers (not tested here).
+
+## For enterprises: who authenticates whom
+
+<figure style={{textAlign: 'center', margin: '1.75rem 0'}}>
+
+<ThemedImage
+  alt="Architecture: a Swift app using the MCP Swift SDK calls the Open-Meteo Exposition of a reShapr runtime over MCP 2026-07-28. The exposition offers the get_v1_forecast tool, generated from OpenAPI with 23 parameters, and checks that the Mcp-Method header mirrors the body. A governance card lists API key or OAuth 2.0 bearer JWT, backend credentials kept in the runtime, and audit and operation filters in the Configuration Plan. reShapr calls your REST API with the backend key, and your Authorization Server issues the token and publishes the JWKS"
+  sources={{
+    light: '/img/blog/swift-sdk-reshapr-architecture-light.png',
+    dark: '/img/blog/swift-sdk-reshapr-architecture-dark.png',
+  }}
+/>
+
+</figure>
+
+The Swift SDK is the **OAuth client**. reShapr is the **resource server**. **It is not an Authorization Server**, and it does not try to be one. The [security model](/docs/explanations/security-model) separates three trust boundaries, and the Swift SDK lives on the first one:
+
+1. MCP client to reShapr: the Swift app presents a token or key.
+2. reShapr to backend API: separate credentials, kept in the runtime.
+3. reShapr to control plane: administration.
+
+For boundary 1, reShapr can protect an Exposition with an API key or with [OAuth 2.0 bearer JWT validation](/docs/how-to-guides/security/oauth). It publishes [RFC 9728](https://datatracker.ietf.org/doc/html/rfc9728) Protected Resource Metadata, which is the discovery document an OAuth-aware client reads to find your Authorization Server. It verifies signatures against your JWKS, the issuer, `sub`, `iat`, `exp`, `aud` and, if configured, scopes.
+
+On the Swift side, `HTTPClientTransport` accepts a `requestModifier` for a token or key, and an `OAuthAuthorizer` for OAuth 2.1 with discovery (see the SDK docs, not run here). The first one in a short example:
+
+```swift
+// Example, simplified: API key on a protected Exposition (header from the reShapr docs)
+let transport = HTTPClientTransport(
+    endpoint: endpoint,
+    requestModifier: { $0.setValue(apiKey, forHTTPHeaderField: "x-reshapr-key") })
+```
+
+This division gives enterprises three useful properties:
+
+- **Your identity stays yours.** Keycloak, Entra ID, Okta or Auth0 issues the tokens. Registration through a Client ID Metadata Document (CIMD) happens between the client and your Authorization Server; reShapr only validates the resulting JWT, as the [OAuth guide](/docs/how-to-guides/security/oauth) describes.
+- **Backend secrets stay out of the app.** **The Swift app never holds the API key of the backend.** reShapr applies it on boundary 2, so it does not ship in an iOS binary or reach the model context.
+- **Audit in one place.** Every call from every Swift, web or agent client goes through the same Exposition with the same [audit](/docs/how-to-guides/audit-mcp-endpoint) and filters.
+
+When a backend needs a per-user token, a `2026-07-28` client gets an `input_required` result with a URL-mode elicitation, so the third-party token never passes through the MCP client. The Swift SDK handles `input_required` with its elicitation handler (from the announcement, not run here).
+
+## Time to deliver and time to market
+
+What changes for a team (we did not time a hand-written server, so this compares work, not minutes):
+
+| | Custom MCP server in Swift | Import into reShapr |
+|---|---|---|
+| Tool schema | Written and maintained by hand (13.6 KB for this one API) | Generated from the contract |
+| Change in the API | Update schema, handler, release | Re-import the contract |
+| Backend credentials | In your service code | In the runtime |
+| Auth, audit, filters | You build them | Configuration Plan options |
+| Other clients (web, Claude, IDE) | Same server, if hosted | Same endpoint, already hosted |
+
+We did not time a team doing the hand-written path, so we do not claim a ratio. What we measured is the reShapr side: **one import command, 0.6 seconds on a warm local stack, and a 13-line client (non-blank lines).** **The saved work is the schema, the handlers, the credential handling and the deployment of an extra server.**
+
+The same endpoint also serves non-Swift clients. **The platform team publishes the API once**, and the iOS team, the web team and an internal agent use the same governed tools.
+
+## Challenges and recommendations
+
+We want to be explicit about the limits, because they shape how you adopt this.
+
+- **Authorization is per Exposition.** OAuth validation applies to the whole Exposition, not to individual tools. If a Swift client needs finer scopes, split the APIs into separate Expositions or enforce on the backend.
+- **Trim the tool list.** A 13.6 KB schema for one operation is heavy for a model. Select operations in the Configuration Plan, and prefer task-shaped Custom Tools for agent flows.
+- **Validate arguments.** The Swift SDK does not validate tool arguments against the input schema, as the announcement says. Validate in your handlers, and let the backend contract remain the source of truth.
+- **Local HTTP is for development.** The Swift SDK's OAuth path requires `https`, or `http` on a loopback host. Use TLS and an Authorization Server for anything beyond your laptop.
+- **We tested discovery, negotiation and a tool call, not every auth path.** API key, OAuth and elicitation with the Swift SDK are described from the docs and the SDK reference, not replayed here. Treat them as the next test to run in your environment.
+- **Not covered.** reShapr does not replace Swift-specific features such as MCP Apps View-Host bridge or Foundation Models integration. The Swift SDK roadmap lists an Events extension. reShapr 1.3.0 added AsyncAPI-based Services and event support, but we have not tested the two together.
+
+## What changed
+
+- A Swift app calls an existing REST API as an MCP tool with **no MCP server written in Swift**.
+- The **same client** listed the tools of a GraphQL Service with only the endpoint changed. We did not test gRPC or event streams from Swift.
+- The runtime can run **locally on apple/container**, then on Kubernetes.
+- The client and the runtime negotiate **`2026-07-28`**: stateless discovery, cache hints and mirrored headers verified on a live endpoint.
+- Identity, backend secrets and audit stay in **your infrastructure**, not in the app.
+- The same endpoint serves **every other MCP client** your teams use.
+
+## Try it
+
+To run both examples from this post (REST and GraphQL), use the [community Swift examples](https://github.com/reshaprio/community/tree/main/community-contributions/integrations/swift-mcp-sdk): import scripts, Swift packages and a README. They are community-maintained, not officially supported. Or start with the [getting started tutorial](/docs/tutorials/getting-started), import one of your OpenAPI contracts, then point the Swift SDK `HTTPClientTransport` at the endpoint. If you run it against your Authorization Server, tell us what worked on [GitHub](https://github.com/reshaprio/reshapr) so we can document it.
+
+Related reading:
+- [Swift SDK for MCP reaches Tier 1](https://blog.modelcontextprotocol.io/posts/swift-sdk-tier-1/) (MCP blog)
+- [reShapr + MCP Swift SDK examples](https://github.com/reshaprio/community/tree/main/community-contributions/integrations/swift-mcp-sdk) (community contributions)
+- [reShapr on apple/container](/blog/reshapr-on-apple-container)
+- [From API Sprawl to Agent Actions](/blog/from-api-sprawl-to-agent-actions)
+- [From Context Overload to Context Control](/blog/from-context-overload-to-context-control)
+- [Protect an MCP endpoint with OAuth 2.0](/docs/how-to-guides/security/oauth)
