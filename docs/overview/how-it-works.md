@@ -7,9 +7,9 @@ verification:
 
 # How It Works
 
-reShapr is a zero-code AI translation layer. Instead of building an MCP server from scratch, you can use reShapr to instantly translate your existing APIs (REST, gRPC, GraphQL) into AI-native endpoints.
+reShapr is an AI translation layer for the APIs you already have. Instead of building an MCP server from scratch, you can use reShapr to instantly translate your existing APIs (REST, gRPC, GraphQL) into AI-native endpoints.
 
-With reShapr, you can create secure MCP servers in seconds without coding by connecting the platform to your existing API artifacts.
+With reShapr, you can create secure MCP servers in seconds, with no MCP server code to write, by connecting the platform to your existing API artifacts.
 
 As of today, reShapr supports ingesting:
 
